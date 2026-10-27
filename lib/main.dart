@@ -6,6 +6,10 @@ import 'firebase_options.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/couple_link_screen.dart';
+import 'screens/create_coupon_screen.dart';
+import 'screens/coupon_list_screen.dart';
+
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,12 +28,15 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      initialRoute: '/login',
+      initialRoute: '/register',
 
       routes: {
         '/register': (_) => const RegisterScreen(),
         '/login': (_) => const LoginScreen(),
         '/home': (_) => HomeScreen(),
+        '/couple': (_) => const CoupleLinkScreen(),
+        '/createCoupon': (_) => const CreateCouponScreen(),
+        '/coupons': (_) => CouponListScreen(),
       },
     );
   }

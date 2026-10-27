@@ -31,6 +31,37 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 20),
 
             ElevatedButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/couple');
+              },
+              child: const Text("Link Partner"),
+            ),
+
+            const SizedBox(height: 12),
+
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pushNamed(
+                  context,
+                  '/createCoupon',
+                );
+              },
+              child: const Text('Create Coupon'),
+            ),
+
+            const SizedBox(height: 12),
+
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pushNamed(
+                  context,
+                  '/coupons',
+                );
+              },
+              child: const Text('View Coupons'),
+            ),
+
+            ElevatedButton(
               onPressed: () => logout(context),
               child: const Text("Logout"),
             ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import '../services/firestore_service.dart';
+
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -11,25 +13,44 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
+  final nameController = TextEditingController();
 
   final authService = AuthService();
+  final firestoreService = FirestoreService();
 
   Future<void> register() async {
     try {
-      await authService.register(
+      print("REGISTER START");
+
+      final credential = await authService.register(
         email: emailController.text.trim(),
         password: passwordController.text.trim(),
       );
+
+      print("AUTH SUCCESS");
+      print(credential.user?.uid);
+
+      await firestoreService.createUser(
+        uid: credential.user!.uid,
+        email: emailController.text.trim(),
+        displayName: nameController.text.trim(),
+      );
+
+      print("FIRESTORE SUCCESS");
 
       if (!mounted) return;
 
       Navigator.pushReplacementNamed(context, '/home');
     } catch (e) {
+      print("REGISTER ERROR");
+      print(e);
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString())),
       );
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +62,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
+            TextField(
+              controller: nameController,
+              decoration: const InputDecoration(
+                labelText: "Name",
+              ),
+            ),
             TextField(
               controller: emailController,
               decoration: const InputDecoration(
@@ -63,6 +90,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ElevatedButton(
               onPressed: register,
               child: const Text("Create Account"),
+            ),
+
+            TextButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/login');
+              },
+              child: const Text("Already have an account? Login"),
             ),
           ],
         ),

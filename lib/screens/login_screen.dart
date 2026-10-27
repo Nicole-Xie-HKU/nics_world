@@ -64,6 +64,13 @@ class _LoginScreenState extends State<LoginScreen> {
               onPressed: login,
               child: const Text("Login"),
             ),
+
+            TextButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/register');
+              },
+              child: const Text("Don't have an account? Create one"),
+            ),
           ],
         ),
       ),

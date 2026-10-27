@@ -1,13 +1,93 @@
 import 'package:flutter/material.dart';
+import '../services/couple_service.dart';
 
-class LoginScreen extends StatelessWidget {
-  const LoginScreen({super.key});
+class CoupleLinkScreen extends StatefulWidget {
+  const CoupleLinkScreen({super.key});
+
+  @override
+  State<CoupleLinkScreen> createState() => _CoupleLinkScreenState();
+}
+
+class _CoupleLinkScreenState extends State<CoupleLinkScreen> {
+  final codeController = TextEditingController();
+
+  final coupleService = CoupleService();
+
+  String generatedCode = '';
+
+  Future<void> createInvite() async {
+    final code = await coupleService.createCouple();
+
+    setState(() {
+      generatedCode = code;
+    });
+  }
+
+  Future<void> joinInvite() async {
+    try {
+      await coupleService.joinCouple(
+        codeController.text.trim(),
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Partner linked successfully ❤️'),
+        ),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString()),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(
-        child: Text('Couple Link Screen'),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Link Partner'),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            ElevatedButton(
+              onPressed: createInvite,
+              child: const Text('Generate Invite Code'),
+            ),
+
+            const SizedBox(height: 20),
+
+            Text(
+              generatedCode,
+              style: const TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+
+            const SizedBox(height: 30),
+
+            TextField(
+              controller: codeController,
+              decoration: const InputDecoration(
+                labelText: 'Invite Code',
+                border: OutlineInputBorder(),
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            ElevatedButton(
+              onPressed: joinInvite,
+              child: const Text('Join Partner'),
+            ),
+          ],
+        ),
       ),
     );
   }
