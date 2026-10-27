@@ -1,0 +1,42 @@
+import 'package:flutter/material.dart';
+import '../services/auth_service.dart';
+
+class HomeScreen extends StatelessWidget {
+  HomeScreen({super.key});
+
+  final authService = AuthService();
+
+  Future<void> logout(BuildContext context) async {
+    await authService.logout();
+
+    Navigator.pushReplacementNamed(context, '/login');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = authService.currentUser;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Nics World"),
+      ),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              user?.email ?? "No user",
+            ),
+
+            const SizedBox(height: 20),
+
+            ElevatedButton(
+              onPressed: () => logout(context),
+              child: const Text("Logout"),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
