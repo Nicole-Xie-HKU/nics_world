@@ -17,6 +17,7 @@ class _ManageCoupleScreenState
 
   String partnerName = '';
   String inviteCode = '';
+  bool inCouple = false;
 
   @override
   void initState() {
@@ -29,11 +30,121 @@ class _ManageCoupleScreenState
       final info =
       await coupleService.getManageCoupleInfo();
 
+      if (!mounted) return;
+
       setState(() {
         partnerName = info['partnerName'];
         inviteCode = info['inviteCode'];
+        inCouple = true;
       });
-    } catch (_) {}
+    } catch (_) {
+
+      if (!mounted) return;
+
+      setState(() {
+        partnerName = 'Not linked';
+        inviteCode = '';
+        inCouple = false;
+      });
+    }
+  }
+
+  Future<void> leaveCouple() async {
+
+    if (!inCouple) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        const SnackBar(
+          content: Text(
+            'You must be linked to a couple to use this feature.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final confirmed =
+    await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text(
+            'Leave Couple?',
+          ),
+          content: const Text(
+            'You will lose access to this relationship 💔, '
+                'but your partner, coupons, tags and invite code '
+                'will remain untouched.',
+          ),
+          actions: [
+
+            TextButton(
+              onPressed: () {
+                Navigator.pop(
+                  context,
+                  false,
+                );
+              },
+              child: const Text(
+                'Cancel',
+              ),
+            ),
+
+            TextButton(
+              onPressed: () {
+                Navigator.pop(
+                  context,
+                  true,
+                );
+              },
+              child: const Text(
+                'Leave Couple',
+              ),
+            ),
+
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true) {
+      return;
+    }
+
+    try {
+
+      await coupleService.leaveCouple();
+
+      if (!mounted) return;
+
+      setState(() {
+        inCouple = false;
+        partnerName = 'Not linked';
+        inviteCode = '';
+      });
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        const SnackBar(
+          content: Text(
+            'You have left the couple.',
+          ),
+        ),
+      );
+
+    } catch (e) {
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+        SnackBar(
+          content: Text(
+            e.toString(),
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -74,7 +185,9 @@ class _ManageCoupleScreenState
             const SizedBox(height: 8),
 
             SelectableText(
-              inviteCode,
+              inviteCode.isEmpty
+                  ? 'No invite code available'
+                  : inviteCode,
             ),
 
             const SizedBox(height: 24),
@@ -88,8 +201,29 @@ class _ManageCoupleScreenState
 
             const SizedBox(height: 8),
 
-            const Text(
-              'Coming soon...',
+            ElevatedButton(
+              onPressed: () {
+
+                if (!inCouple) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'You must be linked to a couple to manage tags.',
+                      ),
+                    ),
+                  );
+                  return;
+                }
+
+                Navigator.pushNamed(
+                  context,
+                  '/manageTags',
+                );
+              },
+              child: const Text(
+                'Manage Tags',
+              ),
             ),
 
             const SizedBox(height: 24),
@@ -104,88 +238,7 @@ class _ManageCoupleScreenState
             const SizedBox(height: 8),
 
             ElevatedButton(
-              onPressed: () async {
-
-                final confirmed =
-                await showDialog<bool>(
-                  context: context,
-                  builder: (context) {
-                    return AlertDialog(
-                      title: const Text(
-                        'Leave Couple?',
-                      ),
-                      content: const Text(
-                        'You will lose access to this relationship 💔, '
-                            'but your partner, coupons, tags and invite code '
-                            'will remain untouched.',
-                      ),
-                      actions: [
-
-                        TextButton(
-                          onPressed: () {
-                            Navigator.pop(
-                              context,
-                              false,
-                            );
-                          },
-                          child: const Text(
-                            'Cancel',
-                          ),
-                        ),
-
-                        TextButton(
-                          onPressed: () {
-                            Navigator.pop(
-                              context,
-                              true,
-                            );
-                          },
-                          child: const Text(
-                            'Leave Couple',
-                          ),
-                        ),
-
-                      ],
-                    );
-                  },
-                );
-
-                if (confirmed != true) {
-                  return;
-                }
-
-                try {
-
-                  await coupleService.leaveCouple();
-
-                  if (!mounted) return;
-
-                  Navigator.pop(context);
-
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'You have left the couple.',
-                      ),
-                    ),
-                  );
-
-                } catch (e) {
-
-                  if (!mounted) return;
-
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        e.toString(),
-                      ),
-                    ),
-                  );
-                }
-
-              },
+              onPressed: leaveCouple,
               child: const Text(
                 'Leave Couple',
               ),

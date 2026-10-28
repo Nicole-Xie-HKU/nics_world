@@ -20,7 +20,7 @@ class TagService {
     return userDoc['coupleId'];
   }
 
-  Stream<QuerySnapshot> getTags() async* {
+  Stream<QuerySnapshot<Map<String, dynamic>>> getTags() async* {
     final coupleId = await getCoupleId();
 
     yield* _db
@@ -44,6 +44,23 @@ class TagService {
     });
   }
 
+  Future<void> updateTag(
+      String tagId,
+      String newName,
+      ) async {
+
+    final coupleId = await getCoupleId();
+
+    await _db
+        .collection('couples')
+        .doc(coupleId)
+        .collection('tags')
+        .doc(tagId)
+        .update({
+      'name': newName,
+    });
+  }
+
   Future<void> deleteTag(
       String tagId,
       ) async {
@@ -55,5 +72,37 @@ class TagService {
         .collection('tags')
         .doc(tagId)
         .delete();
+  }
+
+  Future<int> countCouponsUsingTag(
+      String tagName,
+      ) async {
+
+    final coupleId = await getCoupleId();
+
+    final coupons =
+    await _db
+        .collection('coupons')
+        .where(
+      'coupleId',
+      isEqualTo: coupleId,
+    )
+        .get();
+
+    int count = 0;
+
+    for (final doc in coupons.docs) {
+
+      final data = doc.data();
+
+      final tags =
+      (data['tags'] ?? []) as List;
+
+      if (tags.contains(tagName)) {
+        count++;
+      }
+    }
+
+    return count;
   }
 }

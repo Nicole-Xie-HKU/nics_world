@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../services/coupon_service.dart';
+import '../services/tags_service.dart';
 
 class CreateCouponScreen extends StatefulWidget {
   const CreateCouponScreen({super.key});
@@ -16,18 +19,10 @@ class _CreateCouponScreenState
   final descriptionController = TextEditingController();
 
   final couponService = CouponService();
+  final tagService = TagService();
   DateTime? selectedExpiryDate;
 
   List<String> selectedTags = [];
-
-  final List<String> defaultTags = [
-    'Romantic 💕',
-    'Food 🍴',
-    'Activities 🎡',
-    'Gifts 🎁',
-    'Chores 🧹',
-    'Surprise 🎉',
-  ];
 
   Future<void> pickExpiryDate() async {
     final pickedDate =
@@ -132,32 +127,48 @@ class _CreateCouponScreenState
 
             const SizedBox(height: 8),
 
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: defaultTags.map((tag) {
+            StreamBuilder<QuerySnapshot>(
+              stream: tagService.getTags(),
+              builder: (context, snapshot) {
 
-                final isSelected =
-                selectedTags.contains(tag);
+                if (!snapshot.hasData) {
+                  return const CircularProgressIndicator();
+                }
 
-                return FilterChip(
-                  label: Text(tag),
-                  selected: isSelected,
-                  onSelected: (selected) {
+                final tags = snapshot.data!.docs;
 
-                    setState(() {
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: tags.map((doc) {
 
-                      if (selected) {
-                        selectedTags.add(tag);
-                      } else {
-                        selectedTags.remove(tag);
-                      }
+                    final tag =
+                    doc['name'].toString();
 
-                    });
-                  },
+                    final isSelected =
+                    selectedTags.contains(tag);
+
+                    return FilterChip(
+                      label: Text(tag),
+                      selected: isSelected,
+                      onSelected: (selected) {
+
+                        setState(() {
+
+                          if (selected) {
+                            selectedTags.add(tag);
+                          } else {
+                            selectedTags.remove(tag);
+                          }
+
+                        });
+
+                      },
+                    );
+
+                  }).toList(),
                 );
-
-              }).toList(),
+              },
             ),
 
             ElevatedButton(

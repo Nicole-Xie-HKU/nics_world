@@ -226,17 +226,30 @@ class CoupleService {
     final user1 = coupleData['user1'];
     final user2 = coupleData['user2'];
 
-    final partnerUid =
-    user.uid == user1 ? user2 : user1;
+    String? partnerUid;
 
-    final partnerDoc =
-    await _db
-        .collection('users')
-        .doc(partnerUid)
-        .get();
+    if (user.uid == user1) {
+      partnerUid = user2;
+    } else {
+      partnerUid = user1;
+    }
+
+    String partnerName = 'No Partner Linked';
+
+    if (partnerUid != null) {
+      final partnerDoc =
+      await _db
+          .collection('users')
+          .doc(partnerUid)
+          .get();
+
+      partnerName =
+          partnerDoc.data()?['displayName'] ??
+              'Unknown';
+    }
 
     return {
-      'partnerName': partnerDoc['displayName'],
+      'partnerName': partnerName,
       'inviteCode': coupleData['inviteCode'],
       'coupleId': coupleId,
     };
