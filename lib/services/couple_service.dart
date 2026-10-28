@@ -98,4 +98,73 @@ class CoupleService {
       'coupleId': coupleDoc.id,
     });
   }
+
+  Future<Map<String, dynamic>> getCoupleInfo() async {
+    final user = _auth.currentUser!;
+
+    final currentUserDoc =
+    await _db.collection('users').doc(user.uid).get();
+
+    final coupleId = currentUserDoc.data()?['coupleId'];
+
+    if (coupleId == null ||
+        coupleId.toString().isEmpty) {
+      throw Exception('No partner linked');
+    }
+
+    final coupleDoc =
+    await _db.collection('couples').doc(coupleId).get();
+
+    final data = coupleDoc.data()!;
+
+    final user1 = data['user1'];
+    final user2 = data['user2'];
+
+    final partnerUid =
+    user.uid == user1 ? user2 : user1;
+
+    final partnerDoc =
+    await _db.collection('users').doc(partnerUid).get();
+
+    return {
+      'myName': currentUserDoc['displayName'],
+      'partnerName': partnerDoc['displayName'],
+    };
+  }
+
+  Future<Map<String, dynamic>> getCoupleUsers() async {
+    final user = _auth.currentUser!;
+
+    final currentUserDoc =
+    await _db.collection('users').doc(user.uid).get();
+
+    final coupleId =
+    currentUserDoc.data()?['coupleId'];
+
+    if (coupleId == null ||
+        coupleId.toString().isEmpty) {
+      throw Exception('No partner linked');
+    }
+
+    final coupleDoc =
+    await _db.collection('couples').doc(coupleId).get();
+
+    final data = coupleDoc.data()!;
+
+    final user1 = data['user1'];
+    final user2 = data['user2'];
+
+    final partnerUid =
+    user.uid == user1 ? user2 : user1;
+
+    final partnerDoc =
+    await _db.collection('users').doc(partnerUid).get();
+
+    return {
+      'myUid': user.uid,
+      'partnerUid': partnerUid,
+      'myName': currentUserDoc['displayName'],
+      'partnerName': partnerDoc['displayName'],
+    };
+  }
 }

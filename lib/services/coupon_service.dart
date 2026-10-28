@@ -28,7 +28,8 @@ class CouponService {
       'description': description,
       'coupleId': coupleId,
       'createdBy': user.uid,
-      'used': false,
+      'status': 'available',
+      'requestedBy': null,
       'usedBy': null,
       'createdAt': FieldValue.serverTimestamp(),
     });
@@ -53,5 +54,62 @@ class CouponService {
         .where('coupleId', isEqualTo: coupleId)
         .orderBy('createdAt', descending: true)
         .snapshots();
+  }
+
+  Future<void> requestCoupon(String couponId) async {
+    final user = _auth.currentUser!;
+
+    await _db.collection('coupons').doc(couponId).update({
+      'status': 'requested',
+      'requestedBy': user.uid,
+      'requestedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> approveCoupon(String couponId) async {
+    final couponRef =
+    _db.collection('coupons').doc(couponId);
+
+    final snapshot = await couponRef.get();
+
+    final requestedBy =
+    snapshot.data()?['requestedBy'];
+
+    await couponRef.update({
+      'status': 'used',
+      'usedBy': requestedBy,
+      'usedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  Future<void> denyCoupon(String couponId) async {
+    await _db.collection('coupons').doc(couponId).update({
+      'status': 'available',
+      'requestedBy': null,
+      'requestedAt': null,
+    });
+  }
+
+  Future<void> deleteCoupon(
+      String couponId,
+      ) async {
+    await _db
+        .collection('coupons')
+        .doc(couponId)
+        .delete();
+  }
+
+  Future<void> updateCoupon({
+    required String couponId,
+    required String title,
+    required String description,
+  }) async {
+    await _db
+        .collection('coupons')
+        .doc(couponId)
+        .update({
+      'title': title,
+      'description': description,
+    });
   }
 }
