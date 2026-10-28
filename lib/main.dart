@@ -10,6 +10,7 @@ import 'screens/couple_link_screen.dart';
 import 'screens/create_coupon_screen.dart';
 import 'screens/coupon_list_screen.dart';
 import 'screens/edit_coupon_screen.dart';
+import 'screens/manage_couple_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,7 +29,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      initialRoute: '/register',
+      initialRoute: '/login',
 
       routes: {
         '/register': (_) => const RegisterScreen(),
@@ -37,6 +38,7 @@ class MyApp extends StatelessWidget {
         '/couple': (_) => const CoupleLinkScreen(),
         '/createCoupon': (_) => const CreateCouponScreen(),
         '/coupons': (_) => CouponListScreen(),
+        '/manageCouple': (_) => const ManageCoupleScreen(),
       },
     );
   }

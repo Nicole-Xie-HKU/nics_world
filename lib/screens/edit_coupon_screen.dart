@@ -6,12 +6,16 @@ class EditCouponScreen extends StatefulWidget {
   final String couponId;
   final String title;
   final String description;
+  final DateTime? expiryDate;
+  final List<dynamic> tags;
 
   const EditCouponScreen({
     super.key,
     required this.couponId,
     required this.title,
     required this.description,
+    required this.expiryDate,
+    required this.tags,
   });
 
   @override
@@ -26,6 +30,18 @@ class _EditCouponScreenState
   late TextEditingController descriptionController;
 
   final couponService = CouponService();
+  DateTime? selectedExpiryDate;
+
+  List<String> selectedTags = [];
+
+  final List<String> defaultTags = [
+    'Romantic 💕',
+    'Food 🍴',
+    'Activities 🎡',
+    'Gifts 🎁',
+    'Chores 🧹',
+    'Surprise 🎉',
+  ];
 
   @override
   void initState() {
@@ -40,6 +56,32 @@ class _EditCouponScreenState
         TextEditingController(
           text: widget.description,
         );
+    selectedExpiryDate = widget.expiryDate;
+
+    selectedTags =
+        widget.tags
+            .map((e) => e.toString())
+            .toList();
+  }
+
+  Future<void> pickExpiryDate() async {
+    final pickedDate =
+    await showDatePicker(
+      context: context,
+      initialDate:
+      selectedExpiryDate ??
+          DateTime.now(),
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(
+        const Duration(days: 3650),
+      ),
+    );
+
+    if (pickedDate != null) {
+      setState(() {
+        selectedExpiryDate = pickedDate;
+      });
+    }
   }
 
   Future<void> saveCoupon() async {
@@ -48,6 +90,8 @@ class _EditCouponScreenState
       title: titleController.text.trim(),
       description:
       descriptionController.text.trim(),
+      tags: selectedTags,
+      expiryDate: selectedExpiryDate,
     );
 
     if (!mounted) return;
@@ -88,7 +132,82 @@ class _EditCouponScreenState
               ),
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Tags',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: defaultTags.map((tag) {
+
+                final isSelected =
+                selectedTags.contains(tag);
+
+                return FilterChip(
+                  label: Text(tag),
+                  selected: isSelected,
+                  onSelected: (selected) {
+
+                    setState(() {
+
+                      if (selected) {
+                        selectedTags.add(tag);
+                      } else {
+                        selectedTags.remove(tag);
+                      }
+
+                    });
+                  },
+                );
+
+              }).toList(),
+            ),
+
+            const SizedBox(height: 16),
+
+            ElevatedButton(
+              onPressed: pickExpiryDate,
+              child: const Text(
+                'Change Expiry Date',
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            Text(
+              selectedExpiryDate == null
+                  ? 'No expiry date'
+                  : 'Expires: '
+                  '${selectedExpiryDate!.day}/'
+                  '${selectedExpiryDate!.month}/'
+                  '${selectedExpiryDate!.year}',
+            ),
+
+            if (selectedExpiryDate != null)
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    selectedExpiryDate = null;
+                  });
+                },
+                child: const Text(
+                  'Remove Expiry Date',
+                ),
+              ),
+
+            const SizedBox(height: 16),
 
             ElevatedButton(
               onPressed: saveCoupon,

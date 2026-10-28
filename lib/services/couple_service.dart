@@ -48,6 +48,36 @@ class CoupleService {
       'coupleId': doc.id,
     });
 
+    final tagsRef =
+    _db
+        .collection('couples')
+        .doc(doc.id)
+        .collection('tags');
+
+    await tagsRef.add({
+      'name': 'Romantic 💕',
+    });
+
+    await tagsRef.add({
+      'name': 'Food 🍴',
+    });
+
+    await tagsRef.add({
+      'name': 'Activities 🎡',
+    });
+
+    await tagsRef.add({
+      'name': 'Gifts 🎁',
+    });
+
+    await tagsRef.add({
+      'name': 'Chores 🧹',
+    });
+
+    await tagsRef.add({
+      'name': 'Surprise 🎉',
+    });
+
     return code;
   }
 
@@ -74,7 +104,8 @@ class CoupleService {
       );
     }
 
-    if (data['user2'] != null) {
+    if (data['user1'] != null &&
+        data['user2'] != null) {
       throw Exception(
         'This invite code has already been used.',
       );
@@ -90,9 +121,15 @@ class CoupleService {
       );
     }
 
-    await coupleDoc.reference.update({
-      'user2': user.uid,
-    });
+    if (data['user1'] == null) {
+      await coupleDoc.reference.update({
+        'user1': user.uid,
+      });
+    } else if (data['user2'] == null) {
+      await coupleDoc.reference.update({
+        'user2': user.uid,
+      });
+    }
 
     await _db.collection('users').doc(user.uid).update({
       'coupleId': coupleDoc.id,
@@ -166,5 +203,98 @@ class CoupleService {
       'myName': currentUserDoc['displayName'],
       'partnerName': partnerDoc['displayName'],
     };
+  }
+
+  Future<Map<String, dynamic>> getManageCoupleInfo() async {
+    final user = _auth.currentUser!;
+
+    final userDoc =
+    await _db.collection('users').doc(user.uid).get();
+
+    final coupleId = userDoc['coupleId'];
+
+    if (coupleId == null ||
+        coupleId.toString().isEmpty) {
+      throw Exception('No couple linked');
+    }
+
+    final coupleDoc =
+    await _db.collection('couples').doc(coupleId).get();
+
+    final coupleData = coupleDoc.data()!;
+
+    final user1 = coupleData['user1'];
+    final user2 = coupleData['user2'];
+
+    final partnerUid =
+    user.uid == user1 ? user2 : user1;
+
+    final partnerDoc =
+    await _db
+        .collection('users')
+        .doc(partnerUid)
+        .get();
+
+    return {
+      'partnerName': partnerDoc['displayName'],
+      'inviteCode': coupleData['inviteCode'],
+      'coupleId': coupleId,
+    };
+  }
+
+  Future<void> leaveCouple() async {
+    final user = _auth.currentUser!;
+
+    final userDoc =
+    await _db.collection('users').doc(user.uid).get();
+
+    final coupleId = userDoc.data()?['coupleId'];
+
+    if (coupleId == null ||
+        coupleId.toString().isEmpty) {
+      return;
+    }
+
+    final coupleRef =
+    _db.collection('couples').doc(coupleId);
+
+    final coupleDoc = await coupleRef.get();
+
+    if (!coupleDoc.exists) {
+      return;
+    }
+
+    final data = coupleDoc.data()!;
+
+    if (data['user1'] == user.uid) {
+      await coupleRef.update({
+        'user1': null,
+      });
+    }
+
+    if (data['user2'] == user.uid) {
+      await coupleRef.update({
+        'user2': null,
+      });
+    }
+
+    print('Resetting coupleId for ${user.uid}');
+
+    final userRef =
+    _db.collection('users').doc(user.uid);
+
+    await userRef.update({
+      'coupleId': '',
+    });
+
+    final updatedUser =
+    await userRef.get();
+
+    print(
+      'Updated coupleId = '
+          '${updatedUser.data()?['coupleId']}',
+    );
+
+    print('coupleId reset complete');
   }
 }

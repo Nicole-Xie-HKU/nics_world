@@ -26,6 +26,11 @@ class _CouponListScreenState
   String partnerName = '';
   String myUid = '';
   String partnerUid = '';
+  bool showingMyCoupons = true;
+  bool availableExpanded = true;
+  bool requestedExpanded = false;
+  bool usedExpanded = false;
+  bool expiredExpanded = false;
 
   @override
   void initState() {
@@ -46,6 +51,45 @@ class _CouponListScreenState
         partnerUid = info['partnerUid'];
       });
     } catch (_) {}
+  }
+
+  Widget buildOwnerTabs() {
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: [
+
+          Expanded(
+            child: ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  showingMyCoupons = true;
+                });
+              },
+              child: Text(
+                myName,
+              ),
+            ),
+          ),
+
+          const SizedBox(width: 12),
+
+          Expanded(
+            child: ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  showingMyCoupons = false;
+                });
+              },
+              child: Text(
+                partnerName,
+              ),
+            ),
+          ),
+
+        ],
+      ),
+    );
   }
 
   Widget buildSectionHeader(
@@ -76,6 +120,16 @@ class _CouponListScreenState
 
     final couponId = doc.id;
 
+    final expiryDate =
+    coupon['expiryDate'];
+
+    final isExpired =
+        expiryDate != null &&
+            coupon['status'] == 'available' &&
+            expiryDate.toDate().isBefore(
+              DateTime.now(),
+            );
+
     final isOwner =
         coupon['createdBy'] == myUid;
 
@@ -85,8 +139,24 @@ class _CouponListScreenState
         vertical: 6,
       ),
       child: ListTile(
-        title: Text(
-          coupon['title'] ?? '',
+        title: Row(
+          children: [
+
+            if (isExpired)
+              const Padding(
+                padding: EdgeInsets.only(
+                  right: 6,
+                ),
+                child: Text('⌛'),
+              ),
+
+            Expanded(
+              child: Text(
+                coupon['title'] ?? '',
+              ),
+            ),
+
+          ],
         ),
 
         subtitle: Column(
@@ -94,8 +164,45 @@ class _CouponListScreenState
           CrossAxisAlignment.start,
           children: [
 
-            Text(
-              coupon['description'] ?? '',
+            Column(
+              crossAxisAlignment:
+              CrossAxisAlignment.start,
+              children: [
+
+                Text(
+                  coupon['description'] ?? '',
+                ),
+
+                if ((coupon['tags'] ?? []).isNotEmpty)
+
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      top: 6,
+                    ),
+                    child: Wrap(
+                      spacing: 6,
+                      children: (coupon['tags'] as List)
+                          .map(
+                            (tag) => Chip(
+                          label: Text(tag.toString()),
+                        ),
+                      )
+                          .toList(),
+                    ),
+                  ),
+
+                if (coupon['expiryDate'] != null)
+                  Text(
+                    'Expires: ${coupon['expiryDate'].toDate().day}/'
+                        '${coupon['expiryDate'].toDate().month}/'
+                        '${coupon['expiryDate'].toDate().year}',
+                    style: const TextStyle(
+                      color: Colors.red,
+                      fontSize: 12,
+                    ),
+                  ),
+
+              ],
             ),
 
             if (isOwner)
@@ -109,12 +216,12 @@ class _CouponListScreenState
                         MaterialPageRoute(
                           builder: (_) =>
                               EditCouponScreen(
-                                couponId:
-                                couponId,
-                                title:
-                                coupon['title'],
-                                description:
-                                coupon['description'],
+                                couponId: couponId,
+                                title: coupon['title'],
+                                description: coupon['description'],
+                                expiryDate:
+                                  coupon['expiryDate']?.toDate(),
+                                tags: coupon['tags'] ?? [],
                               ),
                         ),
                       );
@@ -147,6 +254,59 @@ class _CouponListScreenState
           coupon,
         ),
       ),
+    );
+  }
+
+  Widget buildCouponGroup(
+      String title,
+      List<QueryDocumentSnapshot> coupons,
+      bool expanded,
+      VoidCallback onToggle,
+      ) {
+    return Column(
+      crossAxisAlignment:
+      CrossAxisAlignment.start,
+      children: [
+
+        ListTile(
+          leading: Icon(
+            expanded
+                ? Icons.expand_less
+                : Icons.expand_more,
+          ),
+          title: Text(
+            '$title (${coupons.length})',
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          onTap: onToggle,
+        ),
+
+        if (expanded) ...[
+
+          if (coupons.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(
+                left: 16,
+                bottom: 12,
+              ),
+              child: Text(
+                'No coupons yet ❤️',
+                style: TextStyle(
+                  color: Colors.grey[600],
+                ),
+              ),
+            ),
+
+          ...coupons.map(
+                (doc) => buildCouponCard(doc),
+          ),
+
+        ],
+
+      ],
     );
   }
 
@@ -289,38 +449,224 @@ class _CouponListScreenState
             );
           }
 
-          final myCoupons = docs.where((doc) {
+          final myAvailable = docs.where((doc) {
             final coupon =
             doc.data() as Map<String, dynamic>;
 
-            return coupon['createdBy'] == myUid;
+            final expiryDate =
+            coupon['expiryDate'];
+
+            final isExpired =
+                expiryDate != null &&
+                    expiryDate.toDate().isBefore(
+                      DateTime.now(),
+                    );
+
+            return coupon['createdBy'] == myUid &&
+                coupon['status'] == 'available' &&
+                !isExpired;
           }).toList();
 
-          final partnerCoupons = docs.where((doc) {
+          final myExpired = docs.where((doc) {
             final coupon =
             doc.data() as Map<String, dynamic>;
 
-            return coupon['createdBy'] == partnerUid;
+            final expiryDate =
+            coupon['expiryDate'];
+
+            final isExpired =
+                expiryDate != null &&
+                    expiryDate.toDate().isBefore(
+                      DateTime.now(),
+                    );
+
+            return coupon['createdBy'] == myUid &&
+                coupon['status'] == 'available' &&
+                isExpired;
+          }).toList();
+
+          final myRequested = docs.where((doc) {
+            final coupon =
+            doc.data() as Map<String, dynamic>;
+
+            return coupon['createdBy'] == myUid &&
+                coupon['status'] == 'requested';
+          }).toList();
+
+          final myUsed = docs.where((doc) {
+            final coupon =
+            doc.data() as Map<String, dynamic>;
+
+            return coupon['createdBy'] == myUid &&
+                coupon['status'] == 'used';
+          }).toList();
+
+          final partnerAvailable = docs.where((doc) {
+            final coupon =
+            doc.data() as Map<String, dynamic>;
+
+            final expiryDate =
+            coupon['expiryDate'];
+
+            final isExpired =
+                expiryDate != null &&
+                    expiryDate.toDate().isBefore(
+                      DateTime.now(),
+                    );
+
+            return coupon['createdBy'] == partnerUid &&
+                coupon['status'] == 'available' &&
+                !isExpired;
+          }).toList();
+
+          final partnerExpired = docs.where((doc) {
+            final coupon =
+            doc.data() as Map<String, dynamic>;
+
+            final expiryDate =
+            coupon['expiryDate'];
+
+            final isExpired =
+                expiryDate != null &&
+                    expiryDate.toDate().isBefore(
+                      DateTime.now(),
+                    );
+
+            return coupon['createdBy'] == partnerUid &&
+                coupon['status'] == 'available' &&
+                isExpired;
+          }).toList();
+
+          final partnerRequested = docs.where((doc) {
+            final coupon =
+            doc.data() as Map<String, dynamic>;
+
+            return coupon['createdBy'] == partnerUid &&
+                coupon['status'] == 'requested';
+          }).toList();
+
+          final partnerUsed = docs.where((doc) {
+            final coupon =
+            doc.data() as Map<String, dynamic>;
+
+            return coupon['createdBy'] == partnerUid &&
+                coupon['status'] == 'used';
           }).toList();
 
           return ListView(
             children: [
 
-              buildSectionHeader(
-                '$myName\'s Coupons',
-              ),
+              buildOwnerTabs(),
 
-              ...myCoupons.map(
-                    (doc) => buildCouponCard(doc),
-              ),
+              if (showingMyCoupons) ...[
 
-              buildSectionHeader(
-                '$partnerName\'s Coupons',
-              ),
+                buildSectionHeader(
+                  "$myName's Coupons",
+                ),
 
-              ...partnerCoupons.map(
-                    (doc) => buildCouponCard(doc),
-              ),
+                buildCouponGroup(
+                  'Available',
+                  myAvailable,
+                  availableExpanded,
+                      () {
+                    setState(() {
+                      availableExpanded =
+                      !availableExpanded;
+                    });
+                  },
+                ),
+
+                buildCouponGroup(
+                  'Requested',
+                  myRequested,
+                  requestedExpanded,
+                      () {
+                    setState(() {
+                      requestedExpanded =
+                      !requestedExpanded;
+                    });
+                  },
+                ),
+
+                buildCouponGroup(
+                  'Used',
+                  myUsed,
+                  usedExpanded,
+                      () {
+                    setState(() {
+                      usedExpanded =
+                      !usedExpanded;
+                    });
+                  },
+                ),
+
+                buildCouponGroup(
+                  'Expired',
+                  myExpired,
+                  expiredExpanded,
+                      () {
+                    setState(() {
+                      expiredExpanded =
+                      !expiredExpanded;
+                    });
+                  },
+                ),
+
+              ] else ...[
+
+                buildSectionHeader(
+                  "$partnerName's Coupons",
+                ),
+
+                buildCouponGroup(
+                  'Available',
+                  partnerAvailable,
+                  availableExpanded,
+                      () {
+                    setState(() {
+                      availableExpanded =
+                      !availableExpanded;
+                    });
+                  },
+                ),
+
+                buildCouponGroup(
+                  'Requested',
+                  partnerRequested,
+                  requestedExpanded,
+                      () {
+                    setState(() {
+                      requestedExpanded =
+                      !requestedExpanded;
+                    });
+                  },
+                ),
+
+                buildCouponGroup(
+                  'Used',
+                  partnerUsed,
+                  usedExpanded,
+                      () {
+                    setState(() {
+                      usedExpanded =
+                      !usedExpanded;
+                    });
+                  },
+                ),
+
+                buildCouponGroup(
+                  'Expired',
+                  partnerExpired,
+                  expiredExpanded,
+                      () {
+                    setState(() {
+                      expiredExpanded =
+                      !expiredExpanded;
+                    });
+                  },
+                ),
+
+              ],
 
             ],
           );

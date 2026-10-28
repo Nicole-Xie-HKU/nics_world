@@ -16,12 +16,54 @@ class _CreateCouponScreenState
   final descriptionController = TextEditingController();
 
   final couponService = CouponService();
+  DateTime? selectedExpiryDate;
+
+  List<String> selectedTags = [];
+
+  final List<String> defaultTags = [
+    'Romantic 💕',
+    'Food 🍴',
+    'Activities 🎡',
+    'Gifts 🎁',
+    'Chores 🧹',
+    'Surprise 🎉',
+  ];
+
+  Future<void> pickExpiryDate() async {
+    final pickedDate =
+    await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(
+        const Duration(days: 3650),
+      ),
+    );
+
+    if (pickedDate != null) {
+      setState(() {
+        selectedExpiryDate = pickedDate;
+      });
+    }
+  }
 
   Future<void> createCoupon() async {
+    if (titleController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Please enter a coupon title.',
+          ),
+        ),
+      );
+      return;
+    }
     try {
       await couponService.createCoupon(
         title: titleController.text.trim(),
         description: descriptionController.text.trim(),
+        tags: selectedTags,
+        expiryDate: selectedExpiryDate,
       );
 
       if (!mounted) return;
@@ -34,6 +76,12 @@ class _CreateCouponScreenState
 
       titleController.clear();
       descriptionController.clear();
+
+      setState(() {
+        selectedExpiryDate = null;
+        selectedTags.clear();
+      });
+
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString())),
@@ -68,6 +116,67 @@ class _CreateCouponScreenState
             ),
 
             const SizedBox(height: 24),
+
+            //const SizedBox(height: 24),
+
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Tags',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: defaultTags.map((tag) {
+
+                final isSelected =
+                selectedTags.contains(tag);
+
+                return FilterChip(
+                  label: Text(tag),
+                  selected: isSelected,
+                  onSelected: (selected) {
+
+                    setState(() {
+
+                      if (selected) {
+                        selectedTags.add(tag);
+                      } else {
+                        selectedTags.remove(tag);
+                      }
+
+                    });
+                  },
+                );
+
+              }).toList(),
+            ),
+
+            ElevatedButton(
+              onPressed: pickExpiryDate,
+              child: const Text(
+                'Select Expiry Date',
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            Text(
+              selectedExpiryDate == null
+                  ? 'No expiry date selected'
+                  : 'Expires: '
+                  '${selectedExpiryDate!.day}/'
+                  '${selectedExpiryDate!.month}/'
+                  '${selectedExpiryDate!.year}',
+            ),
 
             ElevatedButton(
               onPressed: createCoupon,

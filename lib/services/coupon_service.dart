@@ -8,8 +8,16 @@ class CouponService {
   Future<void> createCoupon({
     required String title,
     required String description,
+    required List<String> tags,
+    DateTime? expiryDate,
   }) async {
     final user = _auth.currentUser!;
+
+    if (title.trim().isEmpty) {
+      throw Exception(
+        'Coupon title cannot be empty.',
+      );
+    }
 
     final userDoc =
     await _db.collection('users').doc(user.uid).get();
@@ -26,11 +34,13 @@ class CouponService {
     await _db.collection('coupons').add({
       'title': title,
       'description': description,
+      'tags': tags,
       'coupleId': coupleId,
       'createdBy': user.uid,
       'status': 'available',
       'requestedBy': null,
       'usedBy': null,
+      'expiryDate': expiryDate,
       'createdAt': FieldValue.serverTimestamp(),
     });
   }
@@ -103,6 +113,8 @@ class CouponService {
     required String couponId,
     required String title,
     required String description,
+    required List<String> tags,
+    DateTime? expiryDate,
   }) async {
     await _db
         .collection('coupons')
@@ -110,6 +122,8 @@ class CouponService {
         .update({
       'title': title,
       'description': description,
+      'tags': tags,
+      'expiryDate': expiryDate,
     });
   }
 }
