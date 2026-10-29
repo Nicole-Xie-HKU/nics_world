@@ -93,7 +93,10 @@ class CouponService {
   }
 
   Future<void> denyCoupon(String couponId) async {
-    await _db.collection('coupons').doc(couponId).update({
+    await _db
+        .collection('coupons')
+        .doc(couponId)
+        .update({
       'status': 'available',
       'requestedBy': null,
       'requestedAt': null,

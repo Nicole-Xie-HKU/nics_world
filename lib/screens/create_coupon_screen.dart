@@ -5,7 +5,16 @@ import '../services/coupon_service.dart';
 import '../services/tags_service.dart';
 
 class CreateCouponScreen extends StatefulWidget {
-  const CreateCouponScreen({super.key});
+  final String? initialTitle;
+  final String? initialDescription;
+  final List<String>? initialTags;
+
+  const CreateCouponScreen({
+    super.key,
+    this.initialTitle,
+    this.initialDescription,
+    this.initialTags,
+  });
 
   @override
   State<CreateCouponScreen> createState() =>
@@ -82,6 +91,22 @@ class _CreateCouponScreenState
         SnackBar(content: Text(e.toString())),
       );
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    titleController.text =
+        widget.initialTitle ?? '';
+
+    descriptionController.text =
+        widget.initialDescription ?? '';
+
+    selectedTags =
+    List<String>.from(
+      widget.initialTags ?? [],
+    );
   }
 
   @override

@@ -4,8 +4,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../services/coupon_service.dart';
 import '../services/couple_service.dart';
+import '../services/tags_service.dart';
 
 import 'edit_coupon_screen.dart';
+import 'create_coupon_screen.dart';
 
 class CouponListScreen extends StatefulWidget {
   const CouponListScreen({super.key});
@@ -20,6 +22,7 @@ class _CouponListScreenState
 
   final couponService = CouponService();
   final coupleService = CoupleService();
+  final tagService = TagService();
   final currentUser = FirebaseAuth.instance.currentUser;
 
   String myName = '';
@@ -31,6 +34,23 @@ class _CouponListScreenState
   bool requestedExpanded = false;
   bool usedExpanded = false;
   bool expiredExpanded = false;
+  String searchQuery = '';
+  String pendingSearchQuery = '';
+
+  List<String> selectedFilterTags = [];
+
+  String titleFilter = '';
+
+  String descriptionFilter = '';
+
+  int? expiryWithinDays;
+
+  bool untaggedOnly = false;
+
+  String sortBy = 'newest';
+
+  final searchController =
+  TextEditingController();
 
   @override
   void initState() {
@@ -51,6 +71,600 @@ class _CouponListScreenState
         partnerUid = info['partnerUid'];
       });
     } catch (_) {}
+  }
+
+  bool matchesSearch(
+      Map<String, dynamic> coupon,
+      ) {
+
+    if (searchQuery.isEmpty) {
+      return true;
+    }
+
+    final title =
+    (coupon['title'] ?? '')
+        .toString()
+        .toLowerCase();
+
+    final description =
+    (coupon['description'] ?? '')
+        .toString()
+        .toLowerCase();
+
+    final tags =
+    (coupon['tags'] ?? [])
+        .join(' ')
+        .toLowerCase();
+
+    return title.contains(searchQuery) ||
+        description.contains(searchQuery) ||
+        tags.contains(searchQuery);
+  }
+
+  bool matchesFilters(
+      Map<String, dynamic> coupon,
+      ) {
+
+    final title =
+    (coupon['title'] ?? '')
+        .toString()
+        .toLowerCase();
+
+    final description =
+    (coupon['description'] ?? '')
+        .toString()
+        .toLowerCase();
+
+    final tags =
+    List<String>.from(
+      coupon['tags'] ?? [],
+    );
+
+    if (titleFilter.isNotEmpty &&
+        !title.contains(
+          titleFilter.toLowerCase(),
+        )) {
+      return false;
+    }
+
+    if (descriptionFilter.isNotEmpty &&
+        !description.contains(
+          descriptionFilter.toLowerCase(),
+        )) {
+      return false;
+    }
+
+    if (selectedFilterTags.isNotEmpty) {
+
+      bool found = false;
+
+      for (final tag in selectedFilterTags) {
+
+        if (tags.contains(tag)) {
+          found = true;
+          break;
+        }
+
+      }
+
+      if (!found) {
+        return false;
+      }
+    }
+
+    if (untaggedOnly &&
+        tags.isNotEmpty) {
+      return false;
+    }
+
+    if (expiryWithinDays != null) {
+
+      final expiry =
+      coupon['expiryDate'];
+
+      if (expiry == null) {
+        return false;
+      }
+
+      final expiryDate =
+      expiry.toDate();
+
+      final limit =
+      DateTime.now().add(
+        Duration(
+          days: expiryWithinDays!,
+        ),
+      );
+
+      if (expiryDate.isAfter(limit)) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  void sortCoupons(
+      List<QueryDocumentSnapshot> coupons,
+      ) {
+
+    coupons.sort((a, b) {
+
+      final couponA =
+      a.data() as Map<String, dynamic>;
+
+      final couponB =
+      b.data() as Map<String, dynamic>;
+
+      switch (sortBy) {
+
+        case 'oldest':
+
+          final aTime =
+          couponA['createdAt'];
+
+          final bTime =
+          couponB['createdAt'];
+
+          if (aTime == null ||
+              bTime == null) {
+            return 0;
+          }
+
+          return aTime
+              .compareTo(bTime);
+
+        case 'az':
+
+          return (couponA['title'] ?? '')
+              .toString()
+              .compareTo(
+            (couponB['title'] ?? '')
+                .toString(),
+          );
+
+        case 'za':
+
+          return (couponB['title'] ?? '')
+              .toString()
+              .compareTo(
+            (couponA['title'] ?? '')
+                .toString(),
+          );
+
+        case 'expirySoonest':
+
+          final aExpiry =
+          couponA['expiryDate'];
+
+          final bExpiry =
+          couponB['expiryDate'];
+
+          if (aExpiry == null &&
+              bExpiry == null) {
+            return 0;
+          }
+
+          if (aExpiry == null) {
+            return 1;
+          }
+
+          if (bExpiry == null) {
+            return -1;
+          }
+
+          return aExpiry
+              .compareTo(
+            bExpiry,
+          );
+
+        case 'expiryLatest':
+
+          final aExpiry =
+          couponA['expiryDate'];
+
+          final bExpiry =
+          couponB['expiryDate'];
+
+          if (aExpiry == null &&
+              bExpiry == null) {
+            return 0;
+          }
+
+          if (aExpiry == null) {
+            return 1;
+          }
+
+          if (bExpiry == null) {
+            return -1;
+          }
+
+          return bExpiry
+              .compareTo(
+            aExpiry,
+          );
+
+        default:
+
+          return 0;
+      }
+
+    });
+  }
+
+  Future<void> openFilterDialog() async {
+
+    final expiryController =
+    TextEditingController(
+      text: expiryWithinDays?.toString() ??
+          '',
+    );
+
+    final titleController =
+    TextEditingController(
+      text: titleFilter,
+    );
+
+    final descriptionController =
+    TextEditingController(
+      text: descriptionFilter,
+    );
+
+    await showDialog(
+      context: context,
+      builder: (context) {
+
+        List<String> tempTags =
+        List.from(selectedFilterTags);
+
+        return StatefulBuilder(
+          builder: (
+              context,
+              dialogSetState,
+              ) {
+
+            return AlertDialog(
+              title: const Text(
+                'Filters',
+              ),
+
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize:
+                  MainAxisSize.min,
+                  crossAxisAlignment:
+                  CrossAxisAlignment.start,
+                  children: [
+
+                    const Text(
+                      'Title Contains',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    TextField(
+                      controller: titleController,
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    const Text(
+                      'Description Contains',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    TextField(
+                      controller: descriptionController,
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    const Text(
+                      'Tags',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    StreamBuilder<QuerySnapshot>(
+                      stream: tagService.getTags(),
+                      builder: (context, snapshot) {
+
+                        if (!snapshot.hasData) {
+                          return const SizedBox();
+                        }
+
+                        final docs = snapshot.data!.docs;
+
+                        return Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: docs.map((doc) {
+
+                            final tag =
+                            doc['name'].toString();
+
+                            return FilterChip(
+                              label: Text(tag),
+                              selected:
+                              tempTags.contains(tag),
+                              onSelected: (selected) {
+
+                                dialogSetState(() {
+
+                                  if (selected) {
+                                    tempTags.add(tag);
+                                  } else {
+                                    tempTags.remove(tag);
+                                  }
+
+                                });
+
+                              },
+                            );
+
+                          }).toList(),
+                        );
+                      },
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    CheckboxListTile(
+                      title: const Text(
+                        'Untagged Coupons Only',
+                      ),
+                      value: untaggedOnly,
+                      onChanged: (value) {
+
+                        dialogSetState(() {
+
+                          untaggedOnly =
+                              value ?? false;
+
+                        });
+
+                      },
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    const Text(
+                      'Expires Within X Days',
+                      style: TextStyle(
+                        fontWeight:
+                        FontWeight.bold,
+                      ),
+                    ),
+
+                    TextField(
+                      controller:
+                      expiryController,
+                      keyboardType:
+                      TextInputType.number,
+                      decoration:
+                      const InputDecoration(
+                        hintText:
+                        'Example: 5',
+                      ),
+                    ),
+
+                  ],
+                ),
+              ),
+
+              actions: [
+
+                TextButton(
+                  onPressed: () {
+
+                    setState(() {
+
+                      selectedFilterTags = [];
+
+                      titleFilter = '';
+
+                      descriptionFilter = '';
+
+                      expiryWithinDays = null;
+
+                      untaggedOnly = false;
+
+                      searchQuery = '';
+
+                      pendingSearchQuery = '';
+
+                      searchController.clear();
+                    });
+
+                    Navigator.pop(
+                      context,
+                    );
+                  },
+                  child: const Text(
+                    'Clear All',
+                  ),
+                ),
+
+                TextButton(
+                  onPressed: () {
+
+                    setState(() {
+
+                      selectedFilterTags =
+                          List.from(tempTags);
+
+                      titleFilter =
+                          titleController.text.trim();
+
+                      descriptionFilter =
+                          descriptionController.text.trim();
+
+                      expiryWithinDays =
+                          int.tryParse(
+                            expiryController.text,
+                          );
+
+                    });
+
+                    Navigator.pop(
+                      context,
+                    );
+                  },
+                  child: const Text(
+                    'Apply',
+                  ),
+                ),
+
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> openSortDialog() async {
+
+    String tempSort = sortBy;
+
+    await showDialog(
+      context: context,
+      builder: (context) {
+
+        return StatefulBuilder(
+          builder: (
+              context,
+              dialogSetState,
+              ) {
+
+            return AlertDialog(
+              title: const Text(
+                'Sort Coupons',
+              ),
+
+              content: Column(
+                mainAxisSize:
+                MainAxisSize.min,
+                children: [
+
+                  RadioListTile<String>(
+                    title: const Text(
+                      'Newest First',
+                    ),
+                    value: 'newest',
+                    groupValue: tempSort,
+                    onChanged: (value) {
+                      dialogSetState(() {
+                        tempSort = value!;
+                      });
+                    },
+                  ),
+
+                  RadioListTile<String>(
+                    title: const Text(
+                      'Oldest First',
+                    ),
+                    value: 'oldest',
+                    groupValue: tempSort,
+                    onChanged: (value) {
+                      dialogSetState(() {
+                        tempSort = value!;
+                      });
+                    },
+                  ),
+
+                  RadioListTile<String>(
+                    title: const Text(
+                      'A → Z',
+                    ),
+                    value: 'az',
+                    groupValue: tempSort,
+                    onChanged: (value) {
+                      dialogSetState(() {
+                        tempSort = value!;
+                      });
+                    },
+                  ),
+
+                  RadioListTile<String>(
+                    title: const Text(
+                      'Z → A',
+                    ),
+                    value: 'za',
+                    groupValue: tempSort,
+                    onChanged: (value) {
+                      dialogSetState(() {
+                        tempSort = value!;
+                      });
+                    },
+                  ),
+
+                  RadioListTile<String>(
+                    title: const Text(
+                      'Expiry Soonest',
+                    ),
+                    value: 'expirySoonest',
+                    groupValue: tempSort,
+                    onChanged: (value) {
+                      dialogSetState(() {
+                        tempSort = value!;
+                      });
+                    },
+                  ),
+
+                  RadioListTile<String>(
+                    title: const Text(
+                      'Expiry Latest',
+                    ),
+                    value: 'expiryLatest',
+                    groupValue: tempSort,
+                    onChanged: (value) {
+                      dialogSetState(() {
+                        tempSort = value!;
+                      });
+                    },
+                  ),
+
+                ],
+              ),
+
+              actions: [
+
+                TextButton(
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
+                  child: const Text(
+                    'Cancel',
+                  ),
+                ),
+
+                TextButton(
+                  onPressed: () {
+
+                    setState(() {
+                      sortBy = tempSort;
+                    });
+
+                    Navigator.pop(context);
+                  },
+                  child: const Text(
+                    'Apply',
+                  ),
+                ),
+
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   Widget buildOwnerTabs() {
@@ -202,6 +816,18 @@ class _CouponListScreenState
                     ),
                   ),
 
+                if (coupon['status'] == 'used' &&
+                    coupon['usedAt'] != null)
+                  Text(
+                    'Used on: '
+                        '${coupon['usedAt'].toDate().day}/'
+                        '${coupon['usedAt'].toDate().month}/'
+                        '${coupon['usedAt'].toDate().year}',
+                    style: const TextStyle(
+                      color: Colors.green,
+                      fontSize: 12,
+                    ),
+                  ),
               ],
             ),
 
@@ -242,6 +868,34 @@ class _CouponListScreenState
                       'Delete',
                     ),
                   ),
+
+                  if (coupon['status'] == 'used')
+
+                    TextButton(
+                      onPressed: () {
+
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                CreateCouponScreen(
+                                  initialTitle:
+                                  coupon['title'],
+                                  initialDescription:
+                                  coupon['description'],
+                                  initialTags:
+                                  List<String>.from(
+                                    coupon['tags'] ?? [],
+                                  ),
+                                ),
+                          ),
+                        );
+
+                      },
+                      child: const Text(
+                        'Duplicate',
+                      ),
+                    ),
 
                 ],
               ),
@@ -464,7 +1118,9 @@ class _CouponListScreenState
 
             return coupon['createdBy'] == myUid &&
                 coupon['status'] == 'available' &&
-                !isExpired;
+                !isExpired &&
+                matchesSearch(coupon) &&
+                matchesFilters(coupon);
           }).toList();
 
           final myExpired = docs.where((doc) {
@@ -482,7 +1138,9 @@ class _CouponListScreenState
 
             return coupon['createdBy'] == myUid &&
                 coupon['status'] == 'available' &&
-                isExpired;
+                isExpired &&
+                matchesSearch(coupon) &&
+                matchesFilters(coupon);
           }).toList();
 
           final myRequested = docs.where((doc) {
@@ -490,7 +1148,9 @@ class _CouponListScreenState
             doc.data() as Map<String, dynamic>;
 
             return coupon['createdBy'] == myUid &&
-                coupon['status'] == 'requested';
+                coupon['status'] == 'requested' &&
+                matchesSearch(coupon) &&
+                matchesFilters(coupon);
           }).toList();
 
           final myUsed = docs.where((doc) {
@@ -498,7 +1158,9 @@ class _CouponListScreenState
             doc.data() as Map<String, dynamic>;
 
             return coupon['createdBy'] == myUid &&
-                coupon['status'] == 'used';
+                coupon['status'] == 'used' &&
+                matchesSearch(coupon) &&
+                matchesFilters(coupon);
           }).toList();
 
           final partnerAvailable = docs.where((doc) {
@@ -516,7 +1178,9 @@ class _CouponListScreenState
 
             return coupon['createdBy'] == partnerUid &&
                 coupon['status'] == 'available' &&
-                !isExpired;
+                !isExpired &&
+                matchesSearch(coupon) &&
+                matchesFilters(coupon);
           }).toList();
 
           final partnerExpired = docs.where((doc) {
@@ -534,7 +1198,9 @@ class _CouponListScreenState
 
             return coupon['createdBy'] == partnerUid &&
                 coupon['status'] == 'available' &&
-                isExpired;
+                isExpired &&
+                matchesSearch(coupon) &&
+                matchesFilters(coupon);
           }).toList();
 
           final partnerRequested = docs.where((doc) {
@@ -542,7 +1208,9 @@ class _CouponListScreenState
             doc.data() as Map<String, dynamic>;
 
             return coupon['createdBy'] == partnerUid &&
-                coupon['status'] == 'requested';
+                coupon['status'] == 'requested' &&
+                matchesSearch(coupon) &&
+                matchesFilters(coupon);
           }).toList();
 
           final partnerUsed = docs.where((doc) {
@@ -550,13 +1218,80 @@ class _CouponListScreenState
             doc.data() as Map<String, dynamic>;
 
             return coupon['createdBy'] == partnerUid &&
-                coupon['status'] == 'used';
+                coupon['status'] == 'used' &&
+                matchesSearch(coupon) &&
+                matchesFilters(coupon);
           }).toList();
+
+          sortCoupons(myAvailable);
+          sortCoupons(myRequested);
+          sortCoupons(myUsed);
+          sortCoupons(myExpired);
+
+          sortCoupons(partnerAvailable);
+          sortCoupons(partnerRequested);
+          sortCoupons(partnerUsed);
+          sortCoupons(partnerExpired);
 
           return ListView(
             children: [
 
               buildOwnerTabs(),
+
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: [
+
+                    Expanded(
+                      child: TextField(
+                        controller: searchController,
+                        decoration: InputDecoration(
+                          prefixIcon: IconButton(
+                            icon: const Icon(Icons.search),
+                            onPressed: () {
+                              setState(() {
+                                searchQuery =
+                                    pendingSearchQuery;
+                              });
+                            },
+                          ),
+                          hintText: 'Search coupons...',
+                          border:
+                          const OutlineInputBorder(),
+                        ),
+                        onChanged: (value) {
+                          pendingSearchQuery =
+                              value.toLowerCase();
+                        },
+                        onSubmitted: (value) {
+                          setState(() {
+                            searchQuery =
+                                value.toLowerCase();
+                          });
+                        },
+                      ),
+                    ),
+
+                    const SizedBox(width: 8),
+
+                    IconButton(
+                      icon: const Icon(
+                        Icons.filter_list,
+                      ),
+                      onPressed: openFilterDialog,
+                    ),
+
+                    IconButton(
+                      icon: const Icon(
+                        Icons.sort,
+                      ),
+                      onPressed: openSortDialog,
+                    ),
+
+                  ],
+                ),
+              ),
 
               if (showingMyCoupons) ...[
 
