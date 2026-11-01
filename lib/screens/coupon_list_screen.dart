@@ -10,7 +10,14 @@ import 'edit_coupon_screen.dart';
 import 'create_coupon_screen.dart';
 
 class CouponListScreen extends StatefulWidget {
-  const CouponListScreen({super.key});
+  const CouponListScreen({
+    super.key,
+    this.showMyCoupons = true,
+    this.showAppBar = true,
+  });
+
+  final bool showMyCoupons;
+  final bool showAppBar;
 
   @override
   State<CouponListScreen> createState() =>
@@ -30,10 +37,18 @@ class _CouponListScreenState
   String myUid = '';
   String partnerUid = '';
   bool showingMyCoupons = true;
-  bool availableExpanded = true;
-  bool requestedExpanded = false;
-  bool usedExpanded = false;
-  bool expiredExpanded = false;
+// My Coupons Tabs
+  bool myRequestedExpanded = true;
+  bool myAvailableExpanded = false;
+  bool myExpiredExpanded = false;
+  bool myUsedExpanded = false;
+
+// Partner Coupons Tabs
+  bool partnerAvailableExpanded = true;
+  bool partnerRequestedExpanded = false;
+  bool partnerExpiredExpanded = false;
+  bool partnerUsedExpanded = false;
+
   String searchQuery = '';
   String pendingSearchQuery = '';
 
@@ -55,6 +70,10 @@ class _CouponListScreenState
   @override
   void initState() {
     super.initState();
+
+    showingMyCoupons =
+        widget.showMyCoupons;
+
     loadNames();
   }
 
@@ -829,31 +848,31 @@ class _CouponListScreenState
                     ),
                   ),
 
-                  if (coupon['status'] == 'used')
+                  TextButton(
+                    onPressed: () {
 
-                    TextButton(
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                CreateCouponScreen(
-                                  initialTitle:
-                                  coupon['title'],
-                                  initialDescription:
-                                  coupon['description'],
-                                  initialTags:
-                                  List<String>.from(
-                                    coupon['tags'] ?? [],
-                                  ),
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              CreateCouponScreen(
+                                initialTitle:
+                                coupon['title'],
+                                initialDescription:
+                                coupon['description'],
+                                initialTags:
+                                List<String>.from(
+                                  coupon['tags'] ?? [],
                                 ),
-                          ),
-                        );
-                      },
-                      child: const Text(
-                        'Duplicate',
-                      ),
+                              ),
+                        ),
+                      );
+
+                    },
+                    child: const Text(
+                      'Duplicate',
                     ),
+                  ),
 
                 ],
               ),
@@ -1011,13 +1030,17 @@ class _CouponListScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar:
+      widget.showAppBar
+          ? AppBar(
         title: Text(
           partnerName.isEmpty
               ? 'Coupons'
               : '$myName ❤️ $partnerName',
         ),
-      ),
+      )
+          : null,
+
       body: StreamBuilder<QuerySnapshot>(
         stream: couponService.getCoupons(),
         builder: (context, snapshot) {
@@ -1251,37 +1274,25 @@ class _CouponListScreenState
                 ),
 
                 buildCouponGroup(
-                  'Available',
-                  myAvailable,
-                  availableExpanded,
-                      () {
-                    setState(() {
-                      availableExpanded =
-                      !availableExpanded;
-                    });
-                  },
-                ),
-
-                buildCouponGroup(
                   'Requested',
                   myRequested,
-                  requestedExpanded,
+                  myRequestedExpanded,
                       () {
                     setState(() {
-                      requestedExpanded =
-                      !requestedExpanded;
+                      myRequestedExpanded =
+                      !myRequestedExpanded;
                     });
                   },
                 ),
 
                 buildCouponGroup(
-                  'Used',
-                  myUsed,
-                  usedExpanded,
+                  'Available',
+                  myAvailable,
+                  myAvailableExpanded,
                       () {
                     setState(() {
-                      usedExpanded =
-                      !usedExpanded;
+                      myAvailableExpanded =
+                      !myAvailableExpanded;
                     });
                   },
                 ),
@@ -1289,11 +1300,23 @@ class _CouponListScreenState
                 buildCouponGroup(
                   'Expired',
                   myExpired,
-                  expiredExpanded,
+                  myExpiredExpanded,
                       () {
                     setState(() {
-                      expiredExpanded =
-                      !expiredExpanded;
+                      myExpiredExpanded =
+                      !myExpiredExpanded;
+                    });
+                  },
+                ),
+
+                buildCouponGroup(
+                  'Used',
+                  myUsed,
+                  myUsedExpanded,
+                      () {
+                    setState(() {
+                      myUsedExpanded =
+                      !myUsedExpanded;
                     });
                   },
                 ),
@@ -1308,11 +1331,11 @@ class _CouponListScreenState
                   buildCouponGroup(
                     'Available',
                     partnerAvailable,
-                    availableExpanded,
+                    partnerAvailableExpanded,
                         () {
                       setState(() {
-                        availableExpanded =
-                        !availableExpanded;
+                        partnerAvailableExpanded =
+                        !partnerAvailableExpanded;
                       });
                     },
                   ),
@@ -1320,23 +1343,11 @@ class _CouponListScreenState
                   buildCouponGroup(
                     'Requested',
                     partnerRequested,
-                    requestedExpanded,
+                    partnerRequestedExpanded,
                         () {
                       setState(() {
-                        requestedExpanded =
-                        !requestedExpanded;
-                      });
-                    },
-                  ),
-
-                  buildCouponGroup(
-                    'Used',
-                    partnerUsed,
-                    usedExpanded,
-                        () {
-                      setState(() {
-                        usedExpanded =
-                        !usedExpanded;
+                        partnerRequestedExpanded =
+                        !partnerRequestedExpanded;
                       });
                     },
                   ),
@@ -1344,11 +1355,23 @@ class _CouponListScreenState
                   buildCouponGroup(
                     'Expired',
                     partnerExpired,
-                    expiredExpanded,
+                    partnerExpiredExpanded,
                         () {
                       setState(() {
-                        expiredExpanded =
-                        !expiredExpanded;
+                        partnerExpiredExpanded =
+                        !partnerExpiredExpanded;
+                      });
+                    },
+                  ),
+
+                  buildCouponGroup(
+                    'Used',
+                    partnerUsed,
+                    partnerUsedExpanded,
+                        () {
+                      setState(() {
+                        partnerUsedExpanded =
+                        !partnerUsedExpanded;
                       });
                     },
                   ),

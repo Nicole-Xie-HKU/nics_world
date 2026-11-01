@@ -1,1 +1,43 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"nics-world","appId":"1:567476461283:android:e1fb273ce1e8a1f2272fd6","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"nics-world","configurations":{"android":"1:567476461283:android:e1fb273ce1e8a1f2272fd6","ios":"1:567476461283:ios:06f6b86471189dcd272fd6","macos":"1:567476461283:ios:06f6b86471189dcd272fd6","web":"1:567476461283:web:aeaa1dc9b1ff5727272fd6","windows":"1:567476461283:web:4bc9ab8889da931e272fd6"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "nics-world",
+          "appId": "1:567476461283:android:e1fb273ce1e8a1f2272fd6",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "nics-world",
+          "configurations": {
+            "android": "1:567476461283:android:e1fb273ce1e8a1f2272fd6",
+            "ios": "1:567476461283:ios:06f6b86471189dcd272fd6",
+            "macos": "1:567476461283:ios:06f6b86471189dcd272fd6",
+            "web": "1:567476461283:web:aeaa1dc9b1ff5727272fd6",
+            "windows": "1:567476461283:web:4bc9ab8889da931e272fd6"
+          }
+        }
+      }
+    }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "disallowLegacyRuntimeConfig": true,
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ],
+      "predeploy": [
+        "npm --prefix \"$RESOURCE_DIR\" run lint",
+        "npm --prefix \"$RESOURCE_DIR\" run build"
+      ]
+    }
+  ]
+}

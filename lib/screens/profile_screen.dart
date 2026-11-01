@@ -4,7 +4,12 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({
+    super.key,
+    this.showAppBar = true,
+  });
+
+  final bool showAppBar;
 
   @override
   State<ProfileScreen> createState() =>
@@ -23,11 +28,15 @@ class _ProfileScreenState
         FirebaseAuth.instance.currentUser;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar:
+      widget.showAppBar
+          ? AppBar(
         title: const Text(
           'Profile',
         ),
-      ),
+      )
+          : null,
+
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: ListView(
@@ -46,13 +55,44 @@ class _ProfileScreenState
               user?.email ?? '',
             ),
 
+            const SizedBox(height: 24),
+
+            ElevatedButton.icon(
+              onPressed: () async {
+
+                await authService.logout();
+
+                if (!mounted) return;
+
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  '/login',
+                      (route) => false,
+                );
+
+              },
+
+              icon: const Icon(
+                Icons.logout,
+              ),
+
+              label: const Text(
+                'Logout',
+              ),
+
+            ),
+
             const SizedBox(height: 32),
 
             Text(
               '⚠️ Danger Zone ⚠️',
               style: Theme.of(context)
                   .textTheme
-                  .titleLarge,
+                  .titleLarge
+                  ?.copyWith(
+                color: Colors.red,
+                fontWeight: FontWeight.bold,
+              ),
             ),
 
             const SizedBox(height: 8),
