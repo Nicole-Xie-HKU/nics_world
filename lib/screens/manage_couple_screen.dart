@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../services/couple_service.dart';
 
@@ -184,10 +185,44 @@ class _ManageCoupleScreenState
 
             const SizedBox(height: 8),
 
-            SelectableText(
-              inviteCode.isEmpty
-                  ? 'No invite code available'
-                  : inviteCode,
+            Row(
+              children: [
+
+                Expanded(
+                  child: SelectableText(
+                    inviteCode.isEmpty
+                        ? 'No invite code available'
+                        : inviteCode,
+                  ),
+                ),
+
+                if (inviteCode.isNotEmpty)
+                  IconButton(
+                    icon: const Icon(
+                      Icons.copy,
+                    ),
+                    onPressed: () async {
+
+                      await Clipboard.setData(
+                        ClipboardData(
+                          text: inviteCode,
+                        ),
+                      );
+
+                      if (!mounted) return;
+
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Invite code copied to clipboard',
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+
+              ],
             ),
 
             const SizedBox(height: 24),

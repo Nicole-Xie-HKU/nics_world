@@ -309,5 +309,59 @@ class CoupleService {
     );
 
     print('coupleId reset complete');
+
+    await cleanupEmptyCouple(
+      coupleId,
+    );
+  }
+
+  Future<void> cleanupEmptyCouple(
+      String coupleId,
+      ) async {
+
+    final coupleRef =
+    _db.collection('couples').doc(coupleId);
+
+    final coupleDoc =
+    await coupleRef.get();
+
+    if (!coupleDoc.exists) {
+      return;
+    }
+
+    final data = coupleDoc.data()!;
+
+    if (data['user1'] != null ||
+        data['user2'] != null) {
+      return;
+    }
+
+    // Delete tags
+    final tags =
+    await coupleRef
+        .collection('tags')
+        .get();
+
+    for (final tag in tags.docs) {
+      await tag.reference.delete();
+    }
+
+    // Delete coupons
+    final coupons =
+    await _db
+        .collection('coupons')
+        .where(
+      'coupleId',
+      isEqualTo: coupleId,
+    )
+        .get();
+
+    for (final coupon
+    in coupons.docs) {
+      await coupon.reference.delete();
+    }
+
+    // Delete couple//
+    await coupleRef.delete();
   }
 }

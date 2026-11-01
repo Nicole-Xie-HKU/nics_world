@@ -73,10 +73,7 @@ class _CouponListScreenState
     } catch (_) {}
   }
 
-  bool matchesSearch(
-      Map<String, dynamic> coupon,
-      ) {
-
+  bool matchesSearch(Map<String, dynamic> coupon,) {
     if (searchQuery.isEmpty) {
       return true;
     }
@@ -101,10 +98,7 @@ class _CouponListScreenState
         tags.contains(searchQuery);
   }
 
-  bool matchesFilters(
-      Map<String, dynamic> coupon,
-      ) {
-
+  bool matchesFilters(Map<String, dynamic> coupon,) {
     final title =
     (coupon['title'] ?? '')
         .toString()
@@ -135,16 +129,13 @@ class _CouponListScreenState
     }
 
     if (selectedFilterTags.isNotEmpty) {
-
       bool found = false;
 
       for (final tag in selectedFilterTags) {
-
         if (tags.contains(tag)) {
           found = true;
           break;
         }
-
       }
 
       if (!found) {
@@ -158,7 +149,6 @@ class _CouponListScreenState
     }
 
     if (expiryWithinDays != null) {
-
       final expiry =
       coupon['expiryDate'];
 
@@ -184,12 +174,8 @@ class _CouponListScreenState
     return true;
   }
 
-  void sortCoupons(
-      List<QueryDocumentSnapshot> coupons,
-      ) {
-
+  void sortCoupons(List<QueryDocumentSnapshot> coupons,) {
     coupons.sort((a, b) {
-
       final couponA =
       a.data() as Map<String, dynamic>;
 
@@ -197,9 +183,7 @@ class _CouponListScreenState
       b.data() as Map<String, dynamic>;
 
       switch (sortBy) {
-
         case 'oldest':
-
           final aTime =
           couponA['createdAt'];
 
@@ -215,7 +199,6 @@ class _CouponListScreenState
               .compareTo(bTime);
 
         case 'az':
-
           return (couponA['title'] ?? '')
               .toString()
               .compareTo(
@@ -224,7 +207,6 @@ class _CouponListScreenState
           );
 
         case 'za':
-
           return (couponB['title'] ?? '')
               .toString()
               .compareTo(
@@ -233,7 +215,6 @@ class _CouponListScreenState
           );
 
         case 'expirySoonest':
-
           final aExpiry =
           couponA['expiryDate'];
 
@@ -259,7 +240,6 @@ class _CouponListScreenState
           );
 
         case 'expiryLatest':
-
           final aExpiry =
           couponA['expiryDate'];
 
@@ -285,15 +265,12 @@ class _CouponListScreenState
           );
 
         default:
-
           return 0;
       }
-
     });
   }
 
   Future<void> openFilterDialog() async {
-
     final expiryController =
     TextEditingController(
       text: expiryWithinDays?.toString() ??
@@ -313,16 +290,12 @@ class _CouponListScreenState
     await showDialog(
       context: context,
       builder: (context) {
-
         List<String> tempTags =
         List.from(selectedFilterTags);
 
         return StatefulBuilder(
-          builder: (
-              context,
-              dialogSetState,
-              ) {
-
+          builder: (context,
+              dialogSetState,) {
             return AlertDialog(
               title: const Text(
                 'Filters',
@@ -374,7 +347,6 @@ class _CouponListScreenState
                     StreamBuilder<QuerySnapshot>(
                       stream: tagService.getTags(),
                       builder: (context, snapshot) {
-
                         if (!snapshot.hasData) {
                           return const SizedBox();
                         }
@@ -385,7 +357,6 @@ class _CouponListScreenState
                           spacing: 8,
                           runSpacing: 8,
                           children: docs.map((doc) {
-
                             final tag =
                             doc['name'].toString();
 
@@ -394,20 +365,15 @@ class _CouponListScreenState
                               selected:
                               tempTags.contains(tag),
                               onSelected: (selected) {
-
                                 dialogSetState(() {
-
                                   if (selected) {
                                     tempTags.add(tag);
                                   } else {
                                     tempTags.remove(tag);
                                   }
-
                                 });
-
                               },
                             );
-
                           }).toList(),
                         );
                       },
@@ -421,14 +387,10 @@ class _CouponListScreenState
                       ),
                       value: untaggedOnly,
                       onChanged: (value) {
-
                         dialogSetState(() {
-
                           untaggedOnly =
                               value ?? false;
-
                         });
-
                       },
                     ),
 
@@ -462,9 +424,7 @@ class _CouponListScreenState
 
                 TextButton(
                   onPressed: () {
-
                     setState(() {
-
                       selectedFilterTags = [];
 
                       titleFilter = '';
@@ -493,9 +453,7 @@ class _CouponListScreenState
 
                 TextButton(
                   onPressed: () {
-
                     setState(() {
-
                       selectedFilterTags =
                           List.from(tempTags);
 
@@ -509,7 +467,6 @@ class _CouponListScreenState
                           int.tryParse(
                             expiryController.text,
                           );
-
                     });
 
                     Navigator.pop(
@@ -530,19 +487,14 @@ class _CouponListScreenState
   }
 
   Future<void> openSortDialog() async {
-
     String tempSort = sortBy;
 
     await showDialog(
       context: context,
       builder: (context) {
-
         return StatefulBuilder(
-          builder: (
-              context,
-              dialogSetState,
-              ) {
-
+          builder: (context,
+              dialogSetState,) {
             return AlertDialog(
               title: const Text(
                 'Sort Coupons',
@@ -647,7 +599,6 @@ class _CouponListScreenState
 
                 TextButton(
                   onPressed: () {
-
                     setState(() {
                       sortBy = tempSort;
                     });
@@ -706,9 +657,7 @@ class _CouponListScreenState
     );
   }
 
-  Widget buildSectionHeader(
-      String title,
-      ) {
+  Widget buildSectionHeader(String title,) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         16,
@@ -726,9 +675,7 @@ class _CouponListScreenState
     );
   }
 
-  Widget buildCouponCard(
-      QueryDocumentSnapshot doc,
-      ) {
+  Widget buildCouponCard(QueryDocumentSnapshot doc,) {
     final coupon =
     doc.data() as Map<String, dynamic>;
 
@@ -797,9 +744,10 @@ class _CouponListScreenState
                       spacing: 6,
                       children: (coupon['tags'] as List)
                           .map(
-                            (tag) => Chip(
-                          label: Text(tag.toString()),
-                        ),
+                            (tag) =>
+                            Chip(
+                              label: Text(tag.toString()),
+                            ),
                       )
                           .toList(),
                     ),
@@ -807,9 +755,15 @@ class _CouponListScreenState
 
                 if (coupon['expiryDate'] != null)
                   Text(
-                    'Expires: ${coupon['expiryDate'].toDate().day}/'
-                        '${coupon['expiryDate'].toDate().month}/'
-                        '${coupon['expiryDate'].toDate().year}',
+                    'Expires: ${coupon['expiryDate']
+                        .toDate()
+                        .day}/'
+                        '${coupon['expiryDate']
+                        .toDate()
+                        .month}/'
+                        '${coupon['expiryDate']
+                        .toDate()
+                        .year}',
                     style: const TextStyle(
                       color: Colors.red,
                       fontSize: 12,
@@ -820,9 +774,15 @@ class _CouponListScreenState
                     coupon['usedAt'] != null)
                   Text(
                     'Used on: '
-                        '${coupon['usedAt'].toDate().day}/'
-                        '${coupon['usedAt'].toDate().month}/'
-                        '${coupon['usedAt'].toDate().year}',
+                        '${coupon['usedAt']
+                        .toDate()
+                        .day}/'
+                        '${coupon['usedAt']
+                        .toDate()
+                        .month}/'
+                        '${coupon['usedAt']
+                        .toDate()
+                        .year}',
                     style: const TextStyle(
                       color: Colors.green,
                       fontSize: 12,
@@ -846,7 +806,7 @@ class _CouponListScreenState
                                 title: coupon['title'],
                                 description: coupon['description'],
                                 expiryDate:
-                                  coupon['expiryDate']?.toDate(),
+                                coupon['expiryDate']?.toDate(),
                                 tags: coupon['tags'] ?? [],
                               ),
                         ),
@@ -873,7 +833,6 @@ class _CouponListScreenState
 
                     TextButton(
                       onPressed: () {
-
                         Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -890,7 +849,6 @@ class _CouponListScreenState
                                 ),
                           ),
                         );
-
                       },
                       child: const Text(
                         'Duplicate',
@@ -911,12 +869,10 @@ class _CouponListScreenState
     );
   }
 
-  Widget buildCouponGroup(
-      String title,
+  Widget buildCouponGroup(String title,
       List<QueryDocumentSnapshot> coupons,
       bool expanded,
-      VoidCallback onToggle,
-      ) {
+      VoidCallback onToggle,) {
     return Column(
       crossAxisAlignment:
       CrossAxisAlignment.start,
@@ -964,10 +920,8 @@ class _CouponListScreenState
     );
   }
 
-  Widget buildCouponAction(
-      String couponId,
-      Map<String, dynamic> coupon,
-      ) {
+  Widget buildCouponAction(String couponId,
+      Map<String, dynamic> coupon,) {
     final status =
         coupon['status'] ?? 'available';
 
@@ -981,7 +935,6 @@ class _CouponListScreenState
         currentUser?.uid;
 
     if (status == 'available') {
-
       if (createdBy == myUid) {
         return const Text(
           'Owned By You',
@@ -1005,7 +958,6 @@ class _CouponListScreenState
     }
 
     if (status == 'requested') {
-
       if (createdBy == myUid) {
         return Row(
           mainAxisSize: MainAxisSize.min,
@@ -1069,7 +1021,6 @@ class _CouponListScreenState
       body: StreamBuilder<QuerySnapshot>(
         stream: couponService.getCoupons(),
         builder: (context, snapshot) {
-
           if (snapshot.hasError) {
             return Center(
               child: Text(
@@ -1347,61 +1298,62 @@ class _CouponListScreenState
                   },
                 ),
 
-              ] else ...[
+              ] else
+                ...[
 
-                buildSectionHeader(
-                  "$partnerName's Coupons",
-                ),
+                  buildSectionHeader(
+                    "$partnerName's Coupons",
+                  ),
 
-                buildCouponGroup(
-                  'Available',
-                  partnerAvailable,
-                  availableExpanded,
-                      () {
-                    setState(() {
-                      availableExpanded =
-                      !availableExpanded;
-                    });
-                  },
-                ),
+                  buildCouponGroup(
+                    'Available',
+                    partnerAvailable,
+                    availableExpanded,
+                        () {
+                      setState(() {
+                        availableExpanded =
+                        !availableExpanded;
+                      });
+                    },
+                  ),
 
-                buildCouponGroup(
-                  'Requested',
-                  partnerRequested,
-                  requestedExpanded,
-                      () {
-                    setState(() {
-                      requestedExpanded =
-                      !requestedExpanded;
-                    });
-                  },
-                ),
+                  buildCouponGroup(
+                    'Requested',
+                    partnerRequested,
+                    requestedExpanded,
+                        () {
+                      setState(() {
+                        requestedExpanded =
+                        !requestedExpanded;
+                      });
+                    },
+                  ),
 
-                buildCouponGroup(
-                  'Used',
-                  partnerUsed,
-                  usedExpanded,
-                      () {
-                    setState(() {
-                      usedExpanded =
-                      !usedExpanded;
-                    });
-                  },
-                ),
+                  buildCouponGroup(
+                    'Used',
+                    partnerUsed,
+                    usedExpanded,
+                        () {
+                      setState(() {
+                        usedExpanded =
+                        !usedExpanded;
+                      });
+                    },
+                  ),
 
-                buildCouponGroup(
-                  'Expired',
-                  partnerExpired,
-                  expiredExpanded,
-                      () {
-                    setState(() {
-                      expiredExpanded =
-                      !expiredExpanded;
-                    });
-                  },
-                ),
+                  buildCouponGroup(
+                    'Expired',
+                    partnerExpired,
+                    expiredExpanded,
+                        () {
+                      setState(() {
+                        expiredExpanded =
+                        !expiredExpanded;
+                      });
+                    },
+                  ),
 
-              ],
+                ],
 
             ],
           );

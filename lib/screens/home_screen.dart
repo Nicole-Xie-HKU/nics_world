@@ -78,6 +78,20 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 12),
 
             ElevatedButton(
+              onPressed: () {
+                Navigator.pushNamed(
+                  context,
+                  '/profile',
+                );
+              },
+              child: const Text(
+                'Profile',
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            ElevatedButton(
               onPressed: () => logout(context),
               child: const Text("Logout"),
             ),

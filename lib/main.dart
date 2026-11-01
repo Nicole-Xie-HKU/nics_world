@@ -11,6 +11,7 @@ import 'screens/create_coupon_screen.dart';
 import 'screens/coupon_list_screen.dart';
 import 'screens/manage_couple_screen.dart';
 import 'screens/manage_tags_screen.dart';
+import 'screens/profile_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,6 +41,7 @@ class MyApp extends StatelessWidget {
         '/coupons': (_) => CouponListScreen(),
         '/manageCouple': (_) => const ManageCoupleScreen(),
         '/manageTags': (_) => const ManageTagsScreen(),
+        '/profile': (_) => const ProfileScreen(),
       },
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/couple_service.dart';
+import 'package:flutter/services.dart';
 
 class CoupleLinkScreen extends StatefulWidget {
   const CoupleLinkScreen({super.key});
@@ -62,13 +63,51 @@ class _CoupleLinkScreenState extends State<CoupleLinkScreen> {
 
             const SizedBox(height: 20),
 
-            Text(
-              generatedCode,
-              style: const TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
+            if (generatedCode.isNotEmpty)
+
+              Row(
+                mainAxisAlignment:
+                MainAxisAlignment.center,
+                children: [
+
+                  Flexible(
+                    child: SelectableText(
+                      generatedCode,
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+
+                  IconButton(
+                    icon: const Icon(
+                      Icons.copy,
+                    ),
+                    onPressed: () async {
+
+                      await Clipboard.setData(
+                        ClipboardData(
+                          text: generatedCode,
+                        ),
+                      );
+
+                      if (!mounted) return;
+
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Invite code copied to clipboard',
+                          ),
+                        ),
+                      );
+
+                    },
+                  ),
+
+                ],
               ),
-            ),
 
             const SizedBox(height: 30),
 
