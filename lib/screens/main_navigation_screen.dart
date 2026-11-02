@@ -10,7 +10,10 @@ class MainNavigationScreen
 
   const MainNavigationScreen({
     super.key,
+    this.initialIndex = 0,
   });
+
+  final int initialIndex;
 
   @override
   State<MainNavigationScreen>
@@ -24,6 +27,12 @@ class _MainNavigationScreenState
 
   int selectedIndex = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    selectedIndex = widget.initialIndex;
+  }
+
   final pages = [
 
     const HomeScreen(
@@ -31,11 +40,11 @@ class _MainNavigationScreenState
     ),
 
     const CouponListScreen(
-      showAppBar: false,
+      showAppBar: true,
     ),
 
     const NotificationScreen(
-      showAppBar: false,
+      showAppBar: true,
     ),
 
     const ProfileScreen(
@@ -49,10 +58,176 @@ class _MainNavigationScreenState
 
     return Scaffold(
 
-      body: pages[selectedIndex],
+      body: IndexedStack(
+        index: selectedIndex,
+        children: pages,
+      ),
+
+      floatingActionButton: PopupMenuButton<String>(
+        offset: const Offset(0, -160),
+        position: PopupMenuPosition.over,
+        icon: Container(
+          width: 56,
+          height: 56,
+          decoration: BoxDecoration(
+            color: Theme.of(context)
+                .colorScheme
+                .primary,
+            borderRadius:
+            BorderRadius.circular(28),
+          ),
+          child: const Icon(
+            Icons.add,
+            color: Colors.white,
+          ),
+        ),
+
+        onSelected: (value) {
+
+          if (value == 'createCoupon') {
+
+            Navigator.pushNamed(
+              context,
+              '/createCoupon',
+            );
+
+          }
+
+          if (value == 'viewCoupons') {
+
+            setState(() {
+
+              selectedIndex = 1;
+
+            });
+
+          }
+
+          if (value == 'profile') {
+
+            setState(() {
+
+              selectedIndex = 3;
+
+            });
+
+          }
+
+        },
+
+        itemBuilder: (context) => [
+
+          PopupMenuItem(
+            value: 'createCoupon',
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              decoration: BoxDecoration(
+                borderRadius:
+                BorderRadius.circular(16),
+                color: Theme.of(context)
+                    .colorScheme
+                    .primary
+                    .withValues(alpha: 0.12),
+              ),
+              child: const Row(
+                children: [
+
+                  Icon(
+                    Icons.add_circle,
+                  ),
+
+                  SizedBox(width: 12),
+
+                  Text(
+                    'Create Coupon',
+                  ),
+
+                ],
+              ),
+            ),
+          ),
+
+          PopupMenuItem(
+            value: 'viewCoupons',
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              decoration: BoxDecoration(
+                borderRadius:
+                BorderRadius.circular(16),
+                color: Theme.of(context)
+                    .colorScheme
+                    .primary
+                    .withValues(alpha: 0.12),
+              ),
+              child: const Row(
+                children: [
+
+                  Icon(
+                    Icons.card_giftcard,
+                  ),
+
+                  SizedBox(width: 12),
+
+                  Text(
+                    'View Coupons',
+                  ),
+
+                ],
+              ),
+            ),
+          ),
+
+          PopupMenuItem(
+            value: 'profile',
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              decoration: BoxDecoration(
+                borderRadius:
+                BorderRadius.circular(16),
+                color: Theme.of(context)
+                    .colorScheme
+                    .primary
+                    .withValues(alpha: 0.12),
+              ),
+              child: const Row(
+                children: [
+
+                  Icon(
+                    Icons.person,
+                  ),
+
+                  SizedBox(width: 12),
+
+                  Text(
+                    'Profile',
+                  ),
+
+                ],
+              ),
+            ),
+          ),
+
+        ],
+
+      ),
 
       bottomNavigationBar:
       NavigationBar(
+
+        indicatorColor:
+        Theme.of(context)
+            .colorScheme
+            .primary
+            .withValues(alpha: 0.18),
 
         selectedIndex:
         selectedIndex,
@@ -69,34 +244,90 @@ class _MainNavigationScreenState
 
         },
 
-        destinations: const [
+        destinations: [
 
           NavigationDestination(
-            icon: Icon(
+
+            icon: const Icon(
+              Icons.home_outlined,
+            ),
+
+            selectedIcon: Icon(
+
               Icons.home,
+
+              color:
+              Theme.of(context)
+                  .colorScheme
+                  .primary,
+
             ),
+
             label: 'Home',
+
           ),
 
           NavigationDestination(
-            icon: Icon(
+
+            icon: const Icon(
+              Icons.card_giftcard_outlined,
+            ),
+
+            selectedIcon: Icon(
+
               Icons.card_giftcard,
+
+              color:
+              Theme.of(context)
+                  .colorScheme
+                  .primary,
+
             ),
+
             label: 'Coupons',
+
           ),
 
           NavigationDestination(
-            icon: Icon(
+
+            icon: const Icon(
+              Icons.notifications_outlined,
+            ),
+
+            selectedIcon: Icon(
+
               Icons.notifications,
+
+              color:
+              Theme.of(context)
+                  .colorScheme
+                  .primary,
+
             ),
+
             label: 'Notifications',
+
           ),
 
           NavigationDestination(
-            icon: Icon(
-              Icons.person,
+
+            icon: const Icon(
+              Icons.person_outline,
             ),
+
+            selectedIcon: Icon(
+
+              Icons.person,
+
+              color:
+              Theme.of(context)
+                  .colorScheme
+                  .primary,
+
+            ),
+
             label: 'Profile',
+
           ),
 
         ],

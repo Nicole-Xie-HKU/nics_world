@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'couple_service.dart';
+
 class DashboardService {
   final FirebaseFirestore _db =
       FirebaseFirestore.instance;
@@ -207,50 +209,72 @@ class DashboardService {
 
   Future<String> getPartnerName() async {
 
-    final user =
-    _auth.currentUser!;
+    try {
 
-    final info =
-    await _db
-        .collection('users')
-        .doc(user.uid)
-        .get();
+      final info =
+      await CoupleService()
+          .getCoupleUsers();
 
-    final coupleId =
-    info['coupleId'];
+      return info['partnerName'];
 
-    if (coupleId == null ||
-        coupleId.toString().isEmpty) {
+    } catch (_) {
 
       return 'Partner';
+
     }
 
-    final coupleDoc =
-    await _db
-        .collection('couples')
-        .doc(coupleId)
-        .get();
+  }
 
-    final data =
-    coupleDoc.data();
+  Future<List<QueryDocumentSnapshot>> getExpiringSoonCoupons() async {
 
-    if (data == null) {
-      return 'Partner';
-    }
+    final coupons =
+    await getPartnerAvailableCoupons();
 
-    final partnerUid =
-    data['user1'] == user.uid
-        ? data['user2']
-        : data['user1'];
+    final now = DateTime.now();
 
-    final partnerDoc =
-    await _db
-        .collection('users')
-        .doc(partnerUid)
-        .get();
+    final limit = now.add(
+      const Duration(days: 7),
+    );
 
-    return partnerDoc['name'] ??
-        partnerDoc['displayName'] ??
-        'Partner';
+    final expiringSoon = coupons.where((doc) {
+
+      final coupon =
+      doc.data()
+      as Map<String, dynamic>;
+
+      final expiry =
+      coupon['expiryDate'];
+
+      if (expiry == null) {
+        return false;
+      }
+
+      final expiryDate =
+      expiry.toDate();
+
+      return expiryDate.isAfter(now) &&
+          expiryDate.isBefore(limit);
+
+    }).toList();
+
+    expiringSoon.sort((a, b) {
+
+      final couponA =
+      a.data()
+      as Map<String, dynamic>;
+
+      final couponB =
+      b.data()
+      as Map<String, dynamic>;
+
+      return couponA['expiryDate']
+          .compareTo(
+        couponB['expiryDate'],
+      );
+
+    });
+
+    return expiringSoon;
+
   }
 }

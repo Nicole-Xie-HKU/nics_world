@@ -5,10 +5,13 @@ import '../services/dashboard_service.dart';
 import '../services/coupon_service.dart';
 
 import 'coupon_list_screen.dart';
+import '../widgets/nics_chip.dart';
 
-import '../theme/app_colors.dart';
+import '../main.dart';
+import 'main_navigation_screen.dart';
 
 class HomeScreen extends StatefulWidget {
+
   const HomeScreen({
     super.key,
     this.showAppBar = true,
@@ -80,10 +83,8 @@ class _HomeScreenState
                     (coupon['tags']
                     as List)
                         .map(
-                          (tag) => Chip(
-                        label: Text(
-                          tag.toString(),
-                        ),
+                          (tag) => NicsChip(
+                        label: tag.toString(),
                       ),
                     )
                         .toList(),
@@ -203,6 +204,8 @@ class _HomeScreenState
 
   Future<void> logout() async {
 
+    themeNotifier.resetTheme();
+
     await authService.logout();
 
     if (!mounted) return;
@@ -221,16 +224,9 @@ class _HomeScreenState
 
     return Scaffold(
 
-      backgroundColor:
-          AppColors.cream,
-
       appBar:
       widget.showAppBar
           ? AppBar(
-
-        backgroundColor:
-            AppColors.blushPink,
-
         title: const Text(
           '❤️ Nics World',
         ),
@@ -322,39 +318,221 @@ class _HomeScreenState
               Card(
 
                 color:
-                AppColors.lavender,
-
-                elevation: 4,
-
-                shape:
-                RoundedRectangleBorder(
-                  borderRadius:
-                  BorderRadius.circular(
-                    20,
-                  ),
-                ),
+                Theme.of(context)
+                    .colorScheme
+                    .primary,
 
                 child: ListTile(
-                  leading: const Icon(
-                    Icons.notifications,
+
+                  leading: CircleAvatar(
+
+                    backgroundColor:
+                    Theme.of(context)
+                        .colorScheme
+                        .onPrimary,
+
+                    child: Icon(
+
+                      Icons.notifications,
+
+                      color:
+                      Theme.of(context)
+                          .colorScheme
+                          .primary,
+
+                    ),
+
                   ),
+
                   title: Text(
                     'Notifications (${stats['notifications']})',
+
+                    style: TextStyle(
+                      color:
+                      Theme.of(context)
+                          .colorScheme
+                          .onPrimary,
+                      fontWeight:
+                      FontWeight.bold,
+                    ),
                   ),
-                  trailing: const Icon(
+
+                  trailing: Icon(
                     Icons.arrow_forward_ios,
+
+                    color:
+                    Theme.of(context)
+                        .colorScheme
+                        .onPrimary,
                   ),
+
                   onTap: () async {
 
-                    await Navigator.pushNamed(
+                    Navigator.pushReplacement(
+
                       context,
-                      '/notifications',
+
+                      MaterialPageRoute(
+
+                        builder: (_) =>
+                        const MainNavigationScreen(
+                          initialIndex: 2,
+                        ),
+
+                      ),
+
                     );
 
                     setState(() {});
 
                   },
+
                 ),
+
+              ),
+
+              const SizedBox(
+                height: 20,
+              ),
+
+              FutureBuilder<String>(
+
+                future:
+                dashboardService
+                    .getPartnerName(),
+
+                builder: (
+                    context,
+                    snapshot,
+                    ) {
+
+                  final partnerName =
+                      snapshot.data ??
+                          'Partner';
+
+                  return Text(
+
+                    '⏰ $partnerName\'s Coupons Expiring Soon',
+
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight:
+                      FontWeight.bold,
+                    ),
+
+                  );
+
+                },
+
+              ),
+
+
+              const SizedBox(
+                height: 8,
+              ),
+
+              FutureBuilder(
+                future:
+                dashboardService
+                    .getExpiringSoonCoupons(),
+                builder: (
+                    context,
+                    snapshot,
+                    ) {
+
+                  if (!snapshot.hasData) {
+                    return const SizedBox();
+                  }
+
+                  final coupons =
+                  snapshot.data!;
+
+                  if (coupons.isEmpty) {
+
+                    return const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text(
+                          'No coupons expiring soon ❤️',
+                        ),
+                      ),
+                    );
+
+                  }
+
+                  return Column(
+
+                    children:
+
+                    coupons
+                        .take(3)
+                        .map((doc) {
+
+                      final coupon =
+                      doc.data()
+                      as Map<String, dynamic>;
+
+                      final expiry =
+                      coupon['expiryDate']
+                          .toDate();
+
+                      final daysLeft =
+                          expiry
+                              .difference(
+                            DateTime.now(),
+                          )
+                              .inDays;
+
+                      return Card(
+
+                        child: ListTile(
+
+                          leading: const Icon(
+                            Icons.schedule,
+                            color: Colors.orange,
+                          ),
+
+                          title: Text(
+                            coupon['title'] ?? '',
+                          ),
+
+                          subtitle: Text(
+
+                            daysLeft <= 0
+                                ? '⚠️ Expires today'
+                                : daysLeft == 1
+                                ? '⚠️ Expires tomorrow'
+                                : '⚠️ Expires in $daysLeft days',
+
+                          ),
+
+                          trailing: ElevatedButton(
+
+                            onPressed: () async {
+
+                              await couponService.requestCoupon(
+                                doc.id,
+                              );
+
+                              setState(() {});
+
+                            },
+
+                            child: const Text(
+                              'Request',
+                            ),
+
+                          ),
+
+                        ),
+
+                      );
+
+                    }).toList(),
+
+                  );
+
+                },
               ),
 
               const SizedBox(
@@ -383,6 +561,39 @@ class _HomeScreenState
 
                   final coupons =
                   snapshot.data!;
+
+                  coupons.sort((a, b) {
+
+                    final couponA =
+                    a.data() as Map<String, dynamic>;
+
+                    final couponB =
+                    b.data() as Map<String, dynamic>;
+
+                    final aExpiry =
+                    couponA['expiryDate'];
+
+                    final bExpiry =
+                    couponB['expiryDate'];
+
+                    if (aExpiry == null &&
+                        bExpiry == null) {
+                      return 0;
+                    }
+
+                    if (aExpiry == null) {
+                      return 1;
+                    }
+
+                    if (bExpiry == null) {
+                      return -1;
+                    }
+
+                    return aExpiry.compareTo(
+                      bExpiry,
+                    );
+
+                  });
 
                   if (coupons.isEmpty) {
 
@@ -476,10 +687,8 @@ class _HomeScreenState
                                     children:
                                     (coupon['tags'] as List)
                                         .map(
-                                          (tag) => Chip(
-                                        label: Text(
-                                          tag.toString(),
-                                        ),
+                                          (tag) => NicsChip(
+                                        label: tag.toString(),
                                       ),
                                     )
                                         .toList(),
@@ -613,6 +822,7 @@ class _HomeScreenState
                 future:
                 dashboardService
                     .getPartnerAvailableCoupons(),
+
                 builder: (context, snapshot) {
 
                   if (!snapshot.hasData) {
@@ -707,10 +917,8 @@ class _HomeScreenState
                                     children:
                                     (coupon['tags'] as List)
                                         .map(
-                                          (tag) => Chip(
-                                        label: Text(
-                                          tag.toString(),
-                                        ),
+                                          (tag) => NicsChip(
+                                        label: tag.toString(),
                                       ),
                                     )
                                         .toList(),
@@ -878,7 +1086,16 @@ class _HomeScreenState
       ) {
     return Card(
       child: ListTile(
-        leading: Icon(icon),
+        leading: Icon(
+
+          icon,
+
+          color:
+          Theme.of(context)
+              .colorScheme
+              .primary,
+
+        ),
         title: Text(title),
         trailing: const Icon(
           Icons.arrow_forward_ios,

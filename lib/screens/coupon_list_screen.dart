@@ -9,6 +9,10 @@ import '../services/tags_service.dart';
 import 'edit_coupon_screen.dart';
 import 'create_coupon_screen.dart';
 
+import '../widgets/nics_input.dart';
+import '../widgets/nics_chip.dart';
+import '../widgets/nics_filter_chip.dart';
+
 class CouponListScreen extends StatefulWidget {
   const CouponListScreen({
     super.key,
@@ -379,8 +383,8 @@ class _CouponListScreenState
                             final tag =
                             doc['name'].toString();
 
-                            return FilterChip(
-                              label: Text(tag),
+                            return NicsFilterChip(
+                              label: tag,
                               selected:
                               tempTags.contains(tag),
                               onSelected: (selected) {
@@ -638,42 +642,164 @@ class _CouponListScreenState
   }
 
   Widget buildOwnerTabs() {
+
     return Padding(
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        children: [
 
-          Expanded(
-            child: ElevatedButton(
-              onPressed: () {
-                setState(() {
-                  showingMyCoupons = true;
-                });
-              },
-              child: Text(
-                myName,
-              ),
-            ),
+      padding:
+      const EdgeInsets.all(12),
+
+      child:
+      Container(
+
+        decoration: BoxDecoration(
+
+          color:
+          Theme.of(context)
+              .cardColor,
+
+          borderRadius:
+          BorderRadius.circular(
+            20,
           ),
 
-          const SizedBox(width: 12),
+        ),
 
-          Expanded(
-            child: ElevatedButton(
-              onPressed: () {
-                setState(() {
-                  showingMyCoupons = false;
-                });
-              },
-              child: Text(
-                partnerName,
+        child: Row(
+
+          children: [
+
+            Expanded(
+
+              child:
+              ElevatedButton(
+
+                style:
+                ElevatedButton.styleFrom(
+
+                  elevation: 0,
+
+                  backgroundColor:
+                  showingMyCoupons
+
+                      ? Theme.of(context)
+                      .colorScheme
+                      .primary
+
+                      : Colors.white,
+
+                  foregroundColor:
+
+                  showingMyCoupons
+
+                      ? Colors.white
+
+                      : Colors.black,
+
+                  shape:
+                  RoundedRectangleBorder(
+
+                    borderRadius:
+                    BorderRadius.circular(
+                      20,
+                    ),
+
+                  ),
+
+                ),
+
+                onPressed: () {
+
+                  setState(() {
+
+                    showingMyCoupons =
+                    true;
+
+                  });
+
+                },
+
+                child: Text(
+
+                  myName.isEmpty
+                      ? 'Me'
+                      : myName,
+
+                ),
+
               ),
-            ),
-          ),
 
-        ],
+            ),
+
+            Expanded(
+
+              child:
+              ElevatedButton(
+
+                style:
+                ElevatedButton.styleFrom(
+
+                  elevation: 0,
+
+                  backgroundColor:
+                  !showingMyCoupons
+
+                      ? Theme.of(context)
+                      .colorScheme
+                      .primary
+
+                      : Colors.white,
+
+                  foregroundColor:
+
+                  !showingMyCoupons
+
+                      ? Colors.white
+
+                      : Colors.black,
+
+                  shape:
+                  RoundedRectangleBorder(
+
+                    borderRadius:
+                    BorderRadius.circular(
+                      20,
+                    ),
+
+                  ),
+
+                ),
+
+                onPressed: () {
+
+                  setState(() {
+
+                    showingMyCoupons =
+                    false;
+
+                  });
+
+                },
+
+                child: Text(
+
+                  partnerName.isEmpty
+                      ? 'Partner'
+                      : partnerName,
+
+                ),
+
+              ),
+
+            ),
+
+          ],
+
+        ),
+
       ),
+
     );
+
   }
 
   Widget buildSectionHeader(String title,) {
@@ -713,7 +839,42 @@ class _CouponListScreenState
     final isOwner =
         coupon['createdBy'] == myUid;
 
+    Color cardColor =
+        Colors.white;
+
+    switch (
+    coupon['status']
+    ) {
+
+      case 'requested':
+        cardColor =
+            Colors.orange.shade50;
+        break;
+
+      case 'used':
+        cardColor =
+            Colors.green.shade50;
+        break;
+
+    }
+
     return Card(
+
+      color:
+          cardColor,
+
+      elevation: 4,
+
+      shape:
+      RoundedRectangleBorder(
+
+        borderRadius:
+        BorderRadius.circular(
+          20,
+        ),
+
+      ),
+
       margin: const EdgeInsets.symmetric(
         horizontal: 12,
         vertical: 6,
@@ -764,8 +925,8 @@ class _CouponListScreenState
                       children: (coupon['tags'] as List)
                           .map(
                             (tag) =>
-                            Chip(
-                              label: Text(tag.toString()),
+                            NicsChip(
+                              label: tag.toString(),
                             ),
                       )
                           .toList(),
@@ -811,7 +972,9 @@ class _CouponListScreenState
             ),
 
             if (isOwner)
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
                 children: [
 
                   TextButton(
@@ -899,10 +1062,16 @@ class _CouponListScreenState
 
         ListTile(
           leading: Icon(
+
             expanded
                 ? Icons.expand_less
                 : Icons.expand_more,
+
+            color:Theme.of(context)
+              .colorScheme
+              .primary,
           ),
+
           title: Text(
             '$title (${coupons.length})',
             style: const TextStyle(
@@ -955,12 +1124,22 @@ class _CouponListScreenState
 
     if (status == 'available') {
       if (createdBy == myUid) {
-        return const Text(
+        return Text(
+
           'Owned By You',
+
           style: TextStyle(
-            color: Colors.blue,
-            fontWeight: FontWeight.bold,
+
+            color:
+            Theme.of(context)
+                .colorScheme
+                .primary,
+
+            fontWeight:
+            FontWeight.bold,
+
           ),
+
         );
       }
 
@@ -978,8 +1157,8 @@ class _CouponListScreenState
 
     if (status == 'requested') {
       if (createdBy == myUid) {
-        return Row(
-          mainAxisSize: MainAxisSize.min,
+        return Wrap(
+          spacing: 8,
           children: [
             ElevatedButton(
               onPressed: () async {
@@ -991,7 +1170,6 @@ class _CouponListScreenState
                 'Approve',
               ),
             ),
-            const SizedBox(width: 8),
             ElevatedButton(
               onPressed: () async {
                 await couponService.denyCoupon(
@@ -1033,12 +1211,35 @@ class _CouponListScreenState
       appBar:
       widget.showAppBar
           ? AppBar(
-        title: Text(
-          partnerName.isEmpty
-              ? 'Coupons'
-              : '$myName ❤️ $partnerName',
+
+        leading: IconButton(
+
+          icon: const Icon(
+            Icons.arrow_back,
+          ),
+
+          onPressed: () {
+
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              '/home',
+                  (route) => false,
+            );
+
+          },
+
         ),
+
+        title: Text(
+
+          partnerName.isEmpty
+              ? '❤️ Coupons'
+              : '$myName ❤️ $partnerName',
+
+        ),
+
       )
+
           : null,
 
       body: StreamBuilder<QuerySnapshot>(
@@ -1220,19 +1421,33 @@ class _CouponListScreenState
                     Expanded(
                       child: TextField(
                         controller: searchController,
-                        decoration: InputDecoration(
+                        decoration: nicsInput(
+                          'Search coupons...',
+                        ).copyWith(
+
                           prefixIcon: IconButton(
-                            icon: const Icon(Icons.search),
+
+                            icon: Icon(
+                              Icons.search,
+                              color:
+                              Theme.of(context)
+                                  .colorScheme
+                                  .primary,
+                            ),
+
                             onPressed: () {
+
                               setState(() {
+
                                 searchQuery =
                                     pendingSearchQuery;
+
                               });
+
                             },
+
                           ),
-                          hintText: 'Search coupons...',
-                          border:
-                          const OutlineInputBorder(),
+
                         ),
                         onChanged: (value) {
                           pendingSearchQuery =
@@ -1250,15 +1465,23 @@ class _CouponListScreenState
                     const SizedBox(width: 8),
 
                     IconButton(
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.filter_list,
+                        color:
+                        Theme.of(context)
+                            .colorScheme
+                            .primary,
                       ),
                       onPressed: openFilterDialog,
                     ),
 
                     IconButton(
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.sort,
+                        color:
+                        Theme.of(context)
+                            .colorScheme
+                            .primary,
                       ),
                       onPressed: openSortDialog,
                     ),

@@ -7,6 +7,11 @@ import '../services/coupon_service.dart';
 
 import 'coupon_list_screen.dart';
 
+import '../widgets/nics_card.dart';
+
+import '../widgets/nics_chip.dart';
+import '../widgets/nics_filter_chip.dart';
+
 class NotificationScreen
     extends StatefulWidget {
 
@@ -25,6 +30,40 @@ class NotificationScreen
 class _NotificationScreenState
     extends State<NotificationScreen> {
 
+  String formatNotificationTime(
+      dynamic timestamp,
+      ) {
+
+    if (timestamp == null) {
+      return '';
+    }
+
+    final date =
+    timestamp.toDate();
+
+    final difference =
+    DateTime.now()
+        .difference(date);
+
+    if (difference.inMinutes < 1) {
+      return 'now';
+    }
+
+    if (difference.inHours < 1) {
+      return '${difference.inMinutes}m';
+    }
+
+    if (difference.inDays < 1) {
+      return '${difference.inHours}h';
+    }
+
+    if (difference.inDays < 7) {
+      return '${difference.inDays}d';
+    }
+
+    return '${date.day}/${date.month}';
+  }
+
   final notificationService =
   NotificationService();
 
@@ -36,6 +75,8 @@ class _NotificationScreenState
 
   bool selectionMode = false;
 
+  List<QueryDocumentSnapshot> currentDocs = [];
+
   @override
   Widget build(BuildContext context) {
 
@@ -46,6 +87,25 @@ class _NotificationScreenState
       appBar:
       widget.showAppBar
           ? AppBar(
+
+        leading: IconButton(
+
+          icon: const Icon(
+            Icons.arrow_back,
+          ),
+
+          onPressed: () {
+
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              '/home',
+                  (route) => false,
+            );
+
+          },
+
+        ),
+
         title: Text(
           selectionMode
               ? '${selectedNotifications.length} selected'
@@ -55,85 +115,141 @@ class _NotificationScreenState
         actions: [
 
           if (selectionMode)
-
             IconButton(
               icon: const Icon(
-                Icons.select_all,
+                Icons.close,
               ),
               onPressed: () {
+
                 setState(() {
+
                   selectedNotifications.clear();
+                  selectionMode = false;
+
                 });
+
               },
             ),
 
           if (selectionMode)
 
-            IconButton(
-              icon: const Icon(
-                Icons.mark_email_read,
-              ),
-              onPressed: () async {
+            PopupMenuButton<String>(
+              onSelected: (value) async {
+                if (value == 'selectAll') {
 
-                for (final id
-                in selectedNotifications) {
+                  setState(() {
 
-                  await notificationService
-                      .markAsRead(id);
+                    if (
+                    selectedNotifications.length ==
+                        currentDocs.length
+                    ) {
 
-                }
+                      selectedNotifications.clear();
 
-                setState(() {
-                  selectedNotifications.clear();
-                  selectionMode = false;
-                });
-              },
-            ),
+                    } else {
 
-          if (selectionMode)
+                      selectedNotifications.clear();
 
-            IconButton(
-              icon: const Icon(
-                Icons.mark_email_unread,
-              ),
-              onPressed: () async {
+                      selectedNotifications.addAll(
+                        currentDocs.map(
+                              (e) => e.id,
+                        ),
+                      );
 
-                for (final id
-                in selectedNotifications) {
+                    }
 
-                  await notificationService
-                      .markAsUnread(id);
+                  });
 
                 }
 
-                setState(() {
-                  selectedNotifications.clear();
-                  selectionMode = false;
-                });
-              },
-            ),
+                if (value == 'read') {
 
-          if (selectionMode)
+                  for (final id
+                  in selectedNotifications.toList()) {
 
-            IconButton(
-              icon: const Icon(
-                Icons.delete,
-              ),
-              onPressed: () async {
+                    await notificationService
+                        .markAsRead(id);
 
-                for (final id
-                in selectedNotifications) {
+                  }
 
-                  await notificationService
-                      .deleteNotification(id);
+                  setState(() {
+                    selectedNotifications.clear();
+                    selectionMode = false;
+                  });
 
                 }
 
-                setState(() {
-                  selectedNotifications.clear();
-                  selectionMode = false;
-                });
+                if (value == 'unread') {
+
+                  for (final id
+                  in selectedNotifications.toList()) {
+
+                    await notificationService
+                        .markAsUnread(id);
+
+                  }
+
+                  setState(() {
+                    selectedNotifications.clear();
+                    selectionMode = false;
+                  });
+
+                }
+
+                if (value == 'delete') {
+
+                  for (final id
+                  in selectedNotifications.toList()) {
+
+                    await notificationService
+                        .deleteNotification(id);
+
+                  }
+
+                  setState(() {
+                    selectedNotifications.clear();
+                    selectionMode = false;
+                  });
+
+                }
+
               },
+
+              itemBuilder: (context) => [
+
+                PopupMenuItem(
+                  value: 'selectAll',
+                  child: Text(
+                    selectedNotifications.length ==
+                        currentDocs.length
+                        ? 'Deselect All'
+                        : 'Select All',
+                  ),
+                ),
+
+                const PopupMenuItem(
+                  value: 'read',
+                  child: Text(
+                    'Mark Read',
+                  ),
+                ),
+
+                const PopupMenuItem(
+                  value: 'unread',
+                  child: Text(
+                    'Mark Unread',
+                  ),
+                ),
+
+                const PopupMenuItem(
+                  value: 'delete',
+                  child: Text(
+                    'Delete',
+                  ),
+                ),
+
+              ],
+
             ),
 
           if (!selectionMode)
@@ -228,15 +344,30 @@ class _NotificationScreenState
             snapshot,
             ) {
 
+          if (snapshot.hasError) {
+
+            print(
+              'NOTIFICATION ERROR: ${snapshot.error}',
+            );
+
+            return Center(
+              child: Text(
+                'Error: ${snapshot.error}',
+              ),
+            );
+
+          }
+
           if (!snapshot.hasData) {
             return const Center(
-              child:
-              CircularProgressIndicator(),
+              child: CircularProgressIndicator(),
             );
           }
 
           final docs =
               snapshot.data!.docs;
+
+          currentDocs = docs;
 
           if (docs.isEmpty) {
             return const Center(
@@ -260,6 +391,9 @@ class _NotificationScreenState
               doc.data()
               as Map<String, dynamic>;
 
+              final timestamp =
+              data['createdAt'];
+
               final read =
                   data['read'] ?? false;
 
@@ -267,12 +401,189 @@ class _NotificationScreenState
               selectedNotifications
                   .contains(doc.id);
 
-              return ListTile(
+              final deletedData =
+              Map<String, dynamic>.from(data);
+
+              final deletedId =
+                  doc.id;
+
+              return Dismissible(
+                  key: Key(doc.id),
+
+                  background: Container(
+                    color: Colors.green,
+                    alignment: Alignment.centerLeft,
+                    padding:
+                    const EdgeInsets.symmetric(
+                      horizontal: 20,
+                    ),
+                    child: Icon(
+                      read
+                          ? Icons.mark_email_unread
+                          : Icons.mark_email_read,
+                      color: Colors.white,
+                    ),
+                  ),
+
+                  secondaryBackground: Container(
+                    color: Colors.red,
+                    alignment: Alignment.centerRight,
+                    padding:
+                    const EdgeInsets.symmetric(
+                      horizontal: 20,
+                    ),
+                    child: const Icon(
+                      Icons.delete,
+                      color: Colors.white,
+                    ),
+                  ),
+
+                  confirmDismiss:
+                      (direction) async {
+
+                    if (selectionMode) {
+                      return false;
+                    }
+
+                    if (direction ==
+                        DismissDirection
+                            .startToEnd) {
+
+                      if (read) {
+
+                        await notificationService
+                            .markAsUnread(
+                          doc.id,
+                        );
+
+                      } else {
+
+                        await notificationService
+                            .markAsRead(
+                          doc.id,
+                        );
+
+                      }
+
+                      return false;
+                    }
+
+                    if (direction ==
+                        DismissDirection
+                            .endToStart) {
+
+                      await notificationService
+                          .deleteNotification(
+                        doc.id,
+                      );
+
+                      if (mounted) {
+
+                        ScaffoldMessenger.of(
+                          context,
+                        ).showSnackBar(
+
+                          SnackBar(
+
+                            content: const Text(
+                              '🗑️ Notification deleted',
+                            ),
+
+                            duration:
+                            const Duration(
+                              seconds: 4,
+                            ),
+
+                            action: SnackBarAction(
+
+                              label: 'UNDO',
+
+                              onPressed: () async {
+
+                                await FirebaseFirestore
+                                    .instance
+                                    .collection(
+                                  'notifications',
+                                )
+                                    .doc(
+                                  deletedId,
+                                )
+
+                                    .set(
+                                  deletedData,
+                                );
+
+                              },
+
+                            ),
+
+                          ),
+
+                        );
+
+                      }
+
+                      return true;
+                    }
+
+                    return false;
+                  },
+
+                  child: Card(
+
+                    elevation: 2,
+
+                    margin:
+                    const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+
+                    shape:
+                    RoundedRectangleBorder(
+                      borderRadius:
+                      BorderRadius.circular(18),
+                    ),
+
+                    color: read
+
+                        ? Colors.white
+
+                        : Theme.of(context)
+                        .colorScheme
+                        .primary,
+
+                    child: ListTile(
 
                 leading: selectionMode
                     ? Checkbox(
                   value: selected,
-                  onChanged: (_) {},
+                  onChanged: (_) {
+
+                    setState(() {
+
+                      if (selected) {
+
+                        selectedNotifications
+                            .remove(doc.id);
+
+                      } else {
+
+                        selectedNotifications
+                            .add(doc.id);
+
+                      }
+
+                      if (selectedNotifications
+                          .isEmpty) {
+
+                        selectionMode = false;
+
+                      }
+
+                    });
+
+                  },
                 )
                     : IconButton(
                   icon: Icon(
@@ -304,8 +615,26 @@ class _NotificationScreenState
                   },
                 ),
 
-                title: Text(
-                  data['title'] ?? '',
+                title: Row(
+                  children: [
+
+                    Expanded(
+                      child: Text(
+                        data['title'] ?? '',
+                      ),
+                    ),
+
+                    Text(
+                      formatNotificationTime(
+                        timestamp,
+                      ),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.black,
+                      ),
+                    ),
+
+                  ],
                 ),
 
                 subtitle: Text(
@@ -427,10 +756,8 @@ class _NotificationScreenState
                                   (coupon['tags']
                                   as List)
                                       .map(
-                                        (tag) => Chip(
-                                      label: Text(
-                                        tag.toString(),
-                                      ),
+                                        (tag) => NicsChip(
+                                      label: tag.toString(),
                                     ),
                                   )
                                       .toList(),
@@ -540,7 +867,8 @@ class _NotificationScreenState
                   );
 
                 },
-
+                  ),
+                  ),
               );
             },
           );

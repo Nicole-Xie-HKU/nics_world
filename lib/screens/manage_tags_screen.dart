@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 
 import '../services/tags_service.dart';
 
+import '../widgets/nics_card.dart';
+import '../widgets/nics_input.dart';
+
 class ManageTagsScreen extends StatefulWidget {
   const ManageTagsScreen({super.key});
 
@@ -31,9 +34,8 @@ class _ManageTagsScreenState
           ),
           content: TextField(
             controller: controller,
-            decoration:
-            const InputDecoration(
-              labelText: 'Tag Name',
+            decoration: nicsInput(
+              'Tag Name',
             ),
           ),
           actions: [
@@ -69,6 +71,45 @@ class _ManageTagsScreenState
       return;
     }
 
+    final existingTags =
+    await tagService
+        .getTags()
+        .first;
+
+    final alreadyExists =
+    existingTags.docs.any(
+
+          (doc) =>
+
+      doc['name']
+          .toString()
+          .toLowerCase() ==
+
+          result.toLowerCase(),
+
+    );
+
+    if (alreadyExists) {
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(
+
+        const SnackBar(
+
+          content: Text(
+            'A tag with that name already exists.',
+          ),
+
+        ),
+
+      );
+
+      return;
+
+    }
+
     await tagService.createTag(
       result,
     );
@@ -76,234 +117,314 @@ class _ManageTagsScreenState
 
   @override
   Widget build(BuildContext context) {
+
     return Scaffold(
+
       appBar: AppBar(
+
         title: const Text(
-          'Manage Tags',
+          '🏷️ Manage Tags',
         ),
+
       ),
+
       floatingActionButton:
       FloatingActionButton(
-        onPressed: createTag,
+
+        onPressed:
+        createTag,
+
         child: const Icon(
           Icons.add,
         ),
+
       ),
-      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: tagService.getTags(),
-        builder: (context, snapshot) {
+
+      body:
+      StreamBuilder<
+          QuerySnapshot<
+              Map<String, dynamic>>>(
+
+        stream:
+        tagService.getTags(),
+
+        builder:
+            (context, snapshot) {
 
           if (snapshot.hasError) {
+
             return Center(
               child: Text(
                 snapshot.error.toString(),
               ),
             );
+
           }
 
           if (snapshot.connectionState ==
               ConnectionState.waiting) {
+
             return const Center(
-              child: CircularProgressIndicator(),
+              child:
+              CircularProgressIndicator(),
             );
+
           }
 
           if (!snapshot.hasData) {
+
             return const Center(
               child: Text(
                 'No tags found.',
               ),
             );
+
           }
 
           final docs =
               snapshot.data!.docs;
 
           return ListView.builder(
-            itemCount: docs.length,
-            itemBuilder: (context, index) {
+
+            padding:
+            const EdgeInsets.all(
+              16,
+            ),
+
+            itemCount:
+            docs.length,
+
+            itemBuilder:
+                (context, index) {
 
               final tag =
-              docs[index].data()
-              as Map<String, dynamic>;
+              docs[index].data();
 
-              return ListTile(
-                title: Text(
-                  tag['name'],
+              return Card(
+
+                margin:
+                const EdgeInsets.only(
+                  bottom: 12,
                 ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
 
-                    IconButton(
-                      icon: const Icon(
-                        Icons.edit,
-                      ),
-                      onPressed: () async {
+                child: ListTile(
 
-                        final controller =
-                        TextEditingController(
-                          text: tag['name'],
-                        );
+                  leading: Icon(
 
-                        final result =
-                        await showDialog<String>(
-                          context: context,
-                          builder: (context) {
-                            return AlertDialog(
-                              title: const Text(
-                                'Edit Tag',
-                              ),
-                              content: TextField(
-                                controller: controller,
-                              ),
-                              actions: [
+                    Icons.sell,
 
-                                TextButton(
-                                  onPressed: () {
-                                    Navigator.pop(
-                                      context,
-                                    );
-                                  },
-                                  child: const Text(
-                                    'Cancel',
-                                  ),
-                                ),
+                    color:
+                    Theme.of(context)
+                        .colorScheme
+                        .primary,
 
-                                TextButton(
-                                  onPressed: () {
-                                    Navigator.pop(
-                                      context,
-                                      controller.text.trim(),
-                                    );
-                                  },
-                                  child: const Text(
-                                    'Save',
-                                  ),
-                                ),
+                  ),
 
-                              ],
-                            );
-                          },
-                        );
+                  title: Text(
+                    tag['name'],
+                  ),
 
-                        if (result == null ||
-                            result.isEmpty) {
-                          return;
-                        }
+                  trailing: Row(
 
-                        await tagService.updateTag(
-                          docs[index].id,
-                          result,
-                        );
-                      },
-                    ),
+                    mainAxisSize:
+                    MainAxisSize.min,
 
-                    IconButton(
-                      icon: const Icon(
-                        Icons.delete,
-                      ),
-                      onPressed: () async {
+                    children: [
 
-                        final usageCount =
-                        await tagService.countCouponsUsingTag(
-                          tag['name'],
-                        );
+                      IconButton(
 
-                        if (!mounted) return;
+                        icon: const Icon(
+                          Icons.edit,
+                        ),
 
-                        if (usageCount > 0) {
+                        onPressed: () async {
 
-                          await showDialog(
+                          final controller =
+                          TextEditingController(
+                            text:
+                            tag['name'],
+                          );
+
+                          final result =
+                          await showDialog<String>(
                             context: context,
                             builder: (context) {
+
                               return AlertDialog(
+
                                 title: const Text(
-                                  'Tag In Use',
+                                  'Edit Tag',
                                 ),
-                                content: Text(
-                                  'This tag is currently used by '
-                                      '$usageCount coupon(s) and '
-                                      'cannot be deleted.',
+
+                                content: TextField(
+                                  controller:
+                                  controller,
+                                  decoration:
+                                  nicsInput(
+                                    'Tag Name',
+                                  ),
                                 ),
+
                                 actions: [
 
                                   TextButton(
                                     onPressed: () {
-                                      Navigator.pop(context);
+                                      Navigator.pop(
+                                        context,
+                                      );
                                     },
-                                    child: const Text(
-                                      'OK',
+                                    child:
+                                    const Text(
+                                      'Cancel',
+                                    ),
+                                  ),
+
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.pop(
+                                        context,
+                                        controller.text
+                                            .trim(),
+                                      );
+                                    },
+                                    child:
+                                    const Text(
+                                      'Save',
                                     ),
                                   ),
 
                                 ],
+
                               );
+
                             },
                           );
 
-                          return;
-                        }
+                          if (result == null ||
+                              result.isEmpty) {
+                            return;
+                          }
 
-                        final confirmed =
-                        await showDialog<bool>(
-                          context: context,
-                          builder: (context) {
-                            return AlertDialog(
-                              title: const Text(
-                                'Delete Tag?',
-                              ),
-                              content: Text(
-                                'Delete "${tag['name']}"?',
-                              ),
-                              actions: [
+                          final existingTags =
+                          await tagService
+                              .getTags()
+                              .first;
 
-                                TextButton(
-                                  onPressed: () {
-                                    Navigator.pop(
-                                      context,
-                                      false,
-                                    );
-                                  },
-                                  child: const Text(
-                                    'Cancel',
-                                  ),
+                          final alreadyExists =
+                          existingTags.docs.any(
+
+                                (doc) =>
+
+                            doc.id != docs[index].id &&
+
+                                doc['name']
+                                    .toString()
+                                    .toLowerCase() ==
+
+                                    result.toLowerCase(),
+
+                          );
+
+                          if (alreadyExists) {
+
+                            if (!mounted) return;
+
+                            ScaffoldMessenger.of(context)
+                                .showSnackBar(
+
+                              const SnackBar(
+
+                                content: Text(
+                                  'A tag with that name already exists.',
                                 ),
 
-                                TextButton(
-                                  onPressed: () {
-                                    Navigator.pop(
-                                      context,
-                                      true,
-                                    );
-                                  },
-                                  child: const Text(
-                                    'Delete',
-                                  ),
-                                ),
+                              ),
 
-                              ],
                             );
-                          },
-                        );
 
-                        if (confirmed != true) {
-                          return;
-                        }
+                            return;
 
-                        await tagService.deleteTag(
-                          docs[index].id,
-                        );
-                      },
-                    ),
+                          }
 
-                  ],
+                          await tagService.updateTag(
+                            docs[index].id,
+                            result,
+                          );
+
+                        },
+
+                      ),
+
+                      IconButton(
+
+                        icon: const Icon(
+                          Icons.delete,
+                          color: Colors.red,
+                        ),
+
+                        onPressed: () async {
+
+                          final usageCount =
+                          await tagService
+                              .countCouponsUsingTag(
+                            tag['name'],
+                          );
+
+                          if (!mounted) return;
+
+                          if (usageCount > 0) {
+
+                            await showDialog(
+                              context: context,
+                              builder:
+                                  (context) {
+
+                                return AlertDialog(
+
+                                  title:
+                                  const Text(
+                                    'Tag In Use',
+                                  ),
+
+                                  content: Text(
+                                    'This tag is currently used by $usageCount coupon(s).',
+                                  ),
+
+                                );
+
+                              },
+                            );
+
+                            return;
+
+                          }
+
+                          await tagService
+                              .deleteTag(
+                            docs[index].id,
+                          );
+
+                        },
+
+                      ),
+
+                    ],
+
+                  ),
+
                 ),
+
               );
+
             },
+
           );
+
         },
+
       ),
+
     );
+
   }
 }

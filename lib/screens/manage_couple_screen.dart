@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../services/couple_service.dart';
 
+import '../widgets/nics_card.dart';
+
 class ManageCoupleScreen extends StatefulWidget {
   const ManageCoupleScreen({super.key});
 
@@ -150,138 +152,290 @@ class _ManageCoupleScreenState
 
   @override
   Widget build(BuildContext context) {
+
     return Scaffold(
+
       appBar: AppBar(
+
         title: const Text(
-          'Manage Couple',
+          '❤️ Manage Couple',
         ),
+
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: ListView(
+
+      body:
+      Padding(
+
+        padding:
+        const EdgeInsets.all(20),
+
+        child:
+        ListView(
+
           children: [
 
-            Text(
-              '❤️ Partner ❤️',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge,
-            ),
+            NicsCard(
 
-            const SizedBox(height: 8),
+              child:
+              Column(
 
-            Text(
-              partnerName,
-            ),
+                children: [
 
-            const SizedBox(height: 24),
+                  Icon(
 
-            Text(
-              '🔗 Invite Code 🔗',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge,
-            ),
+                    Icons.favorite,
 
-            const SizedBox(height: 8),
+                    size: 60,
 
-            Row(
-              children: [
+                    color:
+                    Theme.of(context)
+                        .colorScheme
+                        .primary,
 
-                Expanded(
-                  child: SelectableText(
-                    inviteCode.isEmpty
-                        ? 'No invite code available'
-                        : inviteCode,
                   ),
+
+                  const SizedBox(
+                    height: 12,
+                  ),
+
+                  const Text(
+
+                    'Your Partner',
+
+                    style: TextStyle(
+
+                      fontSize: 22,
+
+                      fontWeight:
+                      FontWeight.bold,
+
+                    ),
+
+                  ),
+
+                  const SizedBox(
+                    height: 8,
+                  ),
+
+                  Text(
+                    partnerName,
+                  ),
+
+                ],
+
+              ),
+
+            ),
+
+            const SizedBox(
+              height: 16,
+            ),
+
+            NicsCard(
+
+              child:
+              Column(
+
+                crossAxisAlignment:
+                CrossAxisAlignment.start,
+
+                children: [
+
+                  const Text(
+
+                    '🔗 Invite Code',
+
+                    style: TextStyle(
+
+                      fontSize: 20,
+
+                      fontWeight:
+                      FontWeight.bold,
+
+                    ),
+
+                  ),
+
+                  const SizedBox(
+                    height: 16,
+                  ),
+
+                  Row(
+
+                    children: [
+
+                      Expanded(
+
+                        child:
+                        SelectableText(
+
+                          inviteCode.isEmpty
+
+                              ? 'No invite code available'
+
+                              : inviteCode,
+
+                          style:
+                          const TextStyle(
+                            fontSize: 18,
+                          ),
+
+                        ),
+
+                      ),
+
+                      if (inviteCode.isNotEmpty)
+
+                        IconButton(
+
+                          icon: const Icon(
+                            Icons.copy,
+                          ),
+
+                          onPressed: () async {
+
+                            await Clipboard.setData(
+                              ClipboardData(
+                                text:
+                                inviteCode,
+                              ),
+                            );
+
+                            if (!mounted) return;
+
+                            ScaffoldMessenger.of(
+                                context)
+                                .showSnackBar(
+
+                              const SnackBar(
+                                content: Text(
+                                  'Invite code copied',
+                                ),
+                              ),
+
+                            );
+
+                          },
+
+                        ),
+
+                    ],
+
+                  ),
+
+                ],
+
+              ),
+
+            ),
+
+            const SizedBox(
+              height: 16,
+            ),
+
+            SizedBox(
+
+              width:
+              double.infinity,
+
+              child:
+              ElevatedButton.icon(
+
+                icon: const Icon(
+                  Icons.sell,
                 ),
 
-                if (inviteCode.isNotEmpty)
-                  IconButton(
-                    icon: const Icon(
-                      Icons.copy,
-                    ),
-                    onPressed: () async {
+                label: const Text(
+                  'Manage Tags',
+                ),
 
-                      await Clipboard.setData(
-                        ClipboardData(
-                          text: inviteCode,
+                onPressed: () {
+
+                  if (!inCouple) {
+
+                    ScaffoldMessenger.of(
+                        context)
+                        .showSnackBar(
+
+                      const SnackBar(
+
+                        content: Text(
+                          'You must be linked to a couple to manage tags.',
                         ),
-                      );
 
-                      if (!mounted) return;
+                      ),
 
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            'Invite code copied to clipboard',
-                          ),
-                        ),
-                      );
-                    },
+                    );
+
+                    return;
+
+                  }
+
+                  Navigator.pushNamed(
+                    context,
+                    '/manageTags',
+                  );
+
+                },
+
+              ),
+
+            ),
+
+            const SizedBox(
+              height: 24,
+            ),
+
+            SizedBox(
+
+              width:
+              double.infinity,
+
+              child:
+              ElevatedButton(
+
+                style:
+                ElevatedButton.styleFrom(
+
+                  backgroundColor:
+                  Colors.red,
+
+                  foregroundColor:
+                  Colors.white,
+
+                  padding:
+                  const EdgeInsets.symmetric(
+                    vertical: 16,
                   ),
 
-              ],
-            ),
-
-            const SizedBox(height: 24),
-
-            Text(
-              '🏷️ Tag Management 🏷️',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge,
-            ),
-
-            const SizedBox(height: 8),
-
-            ElevatedButton(
-              onPressed: () {
-
-                if (!inCouple) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'You must be linked to a couple to manage tags.',
-                      ),
+                  shape:
+                  RoundedRectangleBorder(
+                    borderRadius:
+                    BorderRadius.circular(
+                      16,
                     ),
-                  );
-                  return;
-                }
+                  ),
 
-                Navigator.pushNamed(
-                  context,
-                  '/manageTags',
-                );
-              },
-              child: const Text(
-                'Manage Tags',
+                ),
+
+                onPressed:
+                leaveCouple,
+
+                child: const Text(
+                  'Leave Couple',
+                ),
+
               ),
-            ),
 
-            const SizedBox(height: 24),
-
-            Text(
-              '⚠️ Relationship Actions ⚠️',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge,
-            ),
-
-            const SizedBox(height: 8),
-
-            ElevatedButton(
-              onPressed: leaveCouple,
-              child: const Text(
-                'Leave Couple',
-              ),
             ),
 
           ],
+
         ),
+
       ),
+
     );
+
   }
 }

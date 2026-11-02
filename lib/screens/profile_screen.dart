@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
 
+import '../widgets/nics_card.dart';
+
+import '../main.dart';
+
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
     super.key,
@@ -20,7 +24,6 @@ class _ProfileScreenState
     extends State<ProfileScreen> {
 
   final authService = AuthService();
-
   @override
   Widget build(BuildContext context) {
 
@@ -28,206 +31,479 @@ class _ProfileScreenState
         FirebaseAuth.instance.currentUser;
 
     return Scaffold(
+
       appBar:
       widget.showAppBar
+
           ? AppBar(
+
         title: const Text(
-          'Profile',
+          '❤️ Profile',
         ),
+
       )
+
           : null,
 
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: ListView(
+      body:
+      Padding(
+
+        padding:
+        const EdgeInsets.all(20),
+
+        child:
+        ListView(
+
           children: [
 
-            Text(
-              'Account',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge,
-            ),
+            NicsCard(
 
-            const SizedBox(height: 8),
+              child:
+              Column(
 
-            Text(
-              user?.email ?? '',
-            ),
+                children: [
 
-            const SizedBox(height: 24),
+                  CircleAvatar(
 
-            ElevatedButton.icon(
-              onPressed: () async {
+                    radius: 40,
 
-                await authService.logout();
+                    backgroundColor:
+                    Theme.of(context)
+                        .colorScheme
+                        .primary,
 
-                if (!mounted) return;
+                    child: const Icon(
 
-                Navigator.pushNamedAndRemoveUntil(
-                  context,
-                  '/login',
-                      (route) => false,
-                );
+                      Icons.person,
 
-              },
+                      size: 40,
 
-              icon: const Icon(
-                Icons.logout,
+                      color: Colors.white,
+
+                    ),
+
+                  ),
+
+                  const SizedBox(
+                    height: 16,
+                  ),
+
+                  const Text(
+
+                    'My Account',
+
+                    style: TextStyle(
+
+                      fontSize: 24,
+
+                      fontWeight:
+                      FontWeight.bold,
+
+                    ),
+
+                  ),
+
+                  const SizedBox(
+                    height: 8,
+                  ),
+
+                  Text(
+                    user?.email ?? '',
+                  ),
+
+                ],
+
               ),
 
-              label: const Text(
-                'Logout',
-              ),
-
             ),
 
-            const SizedBox(height: 32),
-
-            Text(
-              '⚠️ Danger Zone ⚠️',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(
-                color: Colors.red,
-                fontWeight: FontWeight.bold,
-              ),
+            const SizedBox(
+              height: 20,
             ),
 
-            const SizedBox(height: 8),
+            SizedBox(
 
-            ElevatedButton(
-              style:
-              ElevatedButton.styleFrom(
-                backgroundColor:
-                Colors.red,
-                foregroundColor:
-                Colors.white,
-              ),
-              onPressed: () async {
+              width:
+              double.infinity,
 
-                final confirmed =
-                await showDialog<bool>(
-                  context: context,
-                  builder: (context) {
+              child:
+              ElevatedButton.icon(
 
-                    return AlertDialog(
-                      title: const Text(
-                        'Delete Account?',
-                      ),
-                      content:
-                      const Text(
-                        'This will permanently delete:\n\n'
-                            '• Your account\n'
-                            '• Your coupons\n'
-                            '• Your Firestore profile\n\n'
-                            'You will be removed from your couple.\n\n'
-                            'This action cannot be undone.',
-                      ),
-                      actions: [
+                onPressed: () async {
 
-                        TextButton(
-                          onPressed: () {
-                            Navigator.pop(
-                              context,
-                              false,
-                            );
-                          },
-                          child: const Text(
-                            'Cancel',
-                          ),
-                        ),
+                  themeNotifier.resetTheme();
 
-                        TextButton(
-                          onPressed: () {
-                            Navigator.pop(
-                              context,
-                              true,
-                            );
-                          },
-                          child: const Text(
-                            'Delete',
-                          ),
-                        ),
-
-                      ],
-                    );
-                  },
-                );
-
-                if (confirmed != true) {
-                  return;
-                }
-
-                try {
-
-                  await authService.deleteAccount();
+                  await authService.logout();
 
                   if (!mounted) return;
 
-                  await showDialog(
-                    context: context,
-                    builder: (context) {
-                      return AlertDialog(
-                        title: const Text(
-                          'Success',
-                        ),
-                        content:
-                        const Text(
-                          'Your account has been deleted.',
-                        ),
-                        actions: [
-
-                          TextButton(
-                            onPressed: () {
-                              Navigator.pop(
-                                  context);
-                            },
-                            child:
-                            const Text(
-                              'OK',
-                            ),
-                          ),
-
-                        ],
-                      );
-                    },
-                  );
-
-                  if (!mounted) return;
-
-                  Navigator.of(context)
-                      .pushNamedAndRemoveUntil(
+                  Navigator.pushNamedAndRemoveUntil(
+                    context,
                     '/login',
                         (route) => false,
                   );
 
-                } catch (e) {
+                },
 
-                  if (!mounted) return;
+                icon: const Icon(
+                  Icons.logout,
+                ),
 
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        e.toString(),
-                      ),
-                    ),
-                  );
+                label: const Text(
+                  'Logout',
+                ),
 
-                }
-
-              },
-              child: const Text(
-                'Delete Account',
               ),
+
+            ),
+
+            const SizedBox(
+              height: 32,
+            ),
+
+
+            const SizedBox(
+              height: 24,
+            ),
+
+            NicsCard(
+
+              child: Column(
+
+                crossAxisAlignment:
+                CrossAxisAlignment.start,
+
+                children: [
+
+                  const Text(
+
+                    '🎨 Theme',
+
+                    style: TextStyle(
+
+                      fontSize: 22,
+
+                      fontWeight:
+                      FontWeight.bold,
+
+                    ),
+
+                  ),
+
+                  const SizedBox(
+                    height: 16,
+                  ),
+
+                  Column(
+
+                    children: [
+
+                      themeTile(
+
+                        themeId: 'romantic',
+
+                        label: 'Romantic ❤️',
+
+                        color: Colors.pink,
+
+                        onTap: () async {
+
+                          await themeNotifier.setRomantic();
+
+                          setState(() {});
+
+                        },
+
+                      ),
+
+                      themeTile(
+
+                        themeId: 'midnight',
+
+                        label: 'Midnight 💙',
+
+                        color: Colors.blue,
+
+                        onTap: () async {
+
+                          await themeNotifier.setMidnight();
+
+                          setState(() {});
+
+                        },
+
+                      ),
+
+                      themeTile(
+
+                        themeId: 'lavender',
+
+                        label: 'Lavender 💜',
+
+                        color: Colors.purple,
+
+                        onTap: () async {
+
+                          await themeNotifier.setLavender();
+
+                          setState(() {});
+
+                        },
+
+                      ),
+
+                      themeTile(
+
+                        themeId: 'matcha',
+
+                        label: 'Matcha 💚',
+
+                        color: Colors.green,
+
+                        onTap: () async {
+
+                          await themeNotifier.setMatcha();
+
+                          setState(() {});
+
+                        },
+                      ),
+
+                      themeTile(
+
+                        themeId: 'fall',
+
+                        label: 'Fall 🧡',
+
+                        color: Colors.orange,
+
+                        onTap: () async {
+
+                          await themeNotifier.setFall();
+
+                          setState(() {});
+
+                        },
+
+                      ),
+
+                    ],
+
+                  ),
+
+                ],
+
+              ),
+
+            ),
+
+
+            NicsCard(
+
+              child:
+              Column(
+
+                crossAxisAlignment:
+                CrossAxisAlignment.start,
+
+                children: [
+
+                  const Text(
+
+                    '⚠️ Danger Zone',
+
+                    style: TextStyle(
+
+                      color: Colors.red,
+
+                      fontSize: 22,
+
+                      fontWeight:
+                      FontWeight.bold,
+
+                    ),
+
+                  ),
+
+                  const SizedBox(
+                    height: 12,
+                  ),
+
+                  SizedBox(
+
+                    width:
+                    double.infinity,
+
+                    child:
+                    ElevatedButton(
+
+                      style:
+                      ElevatedButton.styleFrom(
+
+                        backgroundColor:
+                        Colors.red,
+
+                        foregroundColor:
+                        Colors.white,
+
+                        padding:
+                        const EdgeInsets.symmetric(
+                          vertical: 16,
+                        ),
+
+                        shape:
+                        RoundedRectangleBorder(
+                          borderRadius:
+                          BorderRadius.circular(
+                            16,
+                          ),
+                        ),
+
+                      ),
+
+                      onPressed: () async {
+
+                        final confirmed =
+                        await showDialog<bool>(
+                          context: context,
+                          builder: (context) {
+
+                            return AlertDialog(
+
+                              title: const Text(
+                                'Delete Account?',
+                              ),
+
+                              content:
+                              const Text(
+                                'This action cannot be undone.',
+                              ),
+
+                              actions: [
+
+                                TextButton(
+                                  onPressed: () {
+                                    Navigator.pop(
+                                      context,
+                                      false,
+                                    );
+                                  },
+                                  child: const Text(
+                                    'Cancel',
+                                  ),
+                                ),
+
+                                TextButton(
+                                  onPressed: () {
+                                    Navigator.pop(
+                                      context,
+                                      true,
+                                    );
+                                  },
+                                  child: const Text(
+                                    'Delete',
+                                  ),
+                                ),
+
+                              ],
+
+                            );
+                          },
+                        );
+
+                        if (confirmed != true) {
+                          return;
+                        }
+
+                        try {
+
+                          await authService
+                              .deleteAccount();
+
+                          if (!mounted) return;
+
+                          Navigator.of(context)
+                              .pushNamedAndRemoveUntil(
+                            '/login',
+                                (route) => false,
+                          );
+
+                        } catch (e) {
+
+                          ScaffoldMessenger.of(
+                              context)
+                              .showSnackBar(
+
+                            SnackBar(
+                              content:
+                              Text(e.toString()),
+                            ),
+
+                          );
+
+                        }
+
+                      },
+
+                      child: const Text(
+                        'Delete Account',
+                      ),
+
+                    ),
+
+                  ),
+
+                ],
+
+              ),
+
             ),
 
           ],
+
         ),
+
       ),
+
     );
+
+  }
+
+  Widget themeTile({
+    required String themeId,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+
+    final selected =
+        themeNotifier.currentTheme ==
+            themeId;
+
+    return Card(
+
+      child: ListTile(
+
+        leading: CircleAvatar(
+          backgroundColor: color,
+        ),
+
+        title: Text(label),
+
+        trailing: selected
+            ? const Icon(
+          Icons.check_circle,
+          color: Colors.green,
+        )
+            : const Icon(
+          Icons.circle_outlined,
+        ),
+
+        onTap: onTap,
+
+      ),
+
+    );
+
   }
 }

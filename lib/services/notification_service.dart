@@ -27,11 +27,16 @@ class NotificationService {
   Stream<QuerySnapshot> getNotifications(
       String userId,
       ) {
+
     return _db
         .collection('notifications')
         .where(
       'userId',
       isEqualTo: userId,
+    )
+        .orderBy(
+      'createdAt',
+      descending: true,
     )
         .snapshots();
 

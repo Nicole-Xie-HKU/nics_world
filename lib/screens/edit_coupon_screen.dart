@@ -4,6 +4,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../services/coupon_service.dart';
 import '../services/tags_service.dart';
 
+import '../widgets/nics_card.dart';
+import '../widgets/nics_input.dart';
+
+import '../widgets/nics_chip.dart';
+import '../widgets/nics_filter_chip.dart';
+
 class EditCouponScreen extends StatefulWidget {
   final String couponId;
   final String title;
@@ -95,140 +101,310 @@ class _EditCouponScreenState
 
   @override
   Widget build(BuildContext context) {
+
     return Scaffold(
+
       appBar: AppBar(
+
         title: const Text(
-          'Edit Coupon',
+          '❤️ Edit Coupon',
         ),
+
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
 
-            TextField(
-              controller: titleController,
-              decoration:
-              const InputDecoration(
-                labelText: 'Title',
-              ),
-            ),
+      body:
+      SingleChildScrollView(
 
-            const SizedBox(height: 12),
+        padding:
+        const EdgeInsets.all(20),
 
-            TextField(
-              controller:
-              descriptionController,
-              decoration:
-              const InputDecoration(
-                labelText:
-                'Description',
-              ),
-            ),
+        child:
+        NicsCard(
 
-            const SizedBox(height: 12),
+          child:
+          Column(
 
-            const Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Tags',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+            crossAxisAlignment:
+            CrossAxisAlignment.stretch,
+
+            children: [
+
+              TextField(
+
+                controller:
+                titleController,
+
+                decoration:
+                nicsInput(
+                  'Coupon Title',
                 ),
+
               ),
-            ),
 
-            const SizedBox(height: 8),
+              const SizedBox(
+                height: 16,
+              ),
 
-            StreamBuilder<QuerySnapshot>(
-              stream: tagService.getTags(),
-              builder: (context, snapshot) {
+              TextField(
 
-                if (!snapshot.hasData) {
-                  return const CircularProgressIndicator();
-                }
+                controller:
+                descriptionController,
 
-                final tags = snapshot.data!.docs;
+                maxLines: 4,
 
-                return Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: tags.map((doc) {
+                decoration:
+                nicsInput(
+                  'Description',
+                ),
 
-                    final tag =
-                    doc['name'].toString();
+              ),
 
-                    final isSelected =
-                    selectedTags.contains(tag);
+              const SizedBox(
+                height: 24,
+              ),
 
-                    return FilterChip(
-                      label: Text(tag),
-                      selected: isSelected,
-                      onSelected: (selected) {
+              const Text(
 
-                        setState(() {
+                '🏷 Tags',
 
-                          if (selected) {
-                            selectedTags.add(tag);
-                          } else {
-                            selectedTags.remove(tag);
-                          }
+                style: TextStyle(
 
-                        });
+                  fontSize: 20,
 
-                      },
+                  fontWeight:
+                  FontWeight.bold,
+
+                ),
+
+              ),
+
+              const SizedBox(
+                height: 12,
+              ),
+
+              StreamBuilder<QuerySnapshot>(
+
+                stream:
+                tagService.getTags(),
+
+                builder:
+                    (context, snapshot) {
+
+                  if (!snapshot.hasData) {
+
+                    return const Center(
+                      child:
+                      CircularProgressIndicator(),
                     );
 
-                  }).toList(),
-                );
-              },
-            ),
+                  }
 
-            const SizedBox(height: 16),
+                  final tags =
+                      snapshot.data!.docs;
 
-            ElevatedButton(
-              onPressed: pickExpiryDate,
-              child: const Text(
-                'Change Expiry Date',
-              ),
-            ),
+                  return Wrap(
 
-            const SizedBox(height: 8),
+                    spacing: 8,
+                    runSpacing: 8,
 
-            Text(
-              selectedExpiryDate == null
-                  ? 'No expiry date'
-                  : 'Expires: '
-                  '${selectedExpiryDate!.day}/'
-                  '${selectedExpiryDate!.month}/'
-                  '${selectedExpiryDate!.year}',
-            ),
+                    children:
+                    tags.map((doc) {
 
-            if (selectedExpiryDate != null)
-              TextButton(
-                onPressed: () {
-                  setState(() {
-                    selectedExpiryDate = null;
-                  });
+                      final tag =
+                      doc['name']
+                          .toString();
+
+                      final isSelected =
+                      selectedTags.contains(
+                        tag,
+                      );
+
+                      return NicsFilterChip(
+
+                        label: tag,
+
+                        selected:
+                        isSelected,
+
+                        onSelected:
+                            (selected) {
+
+                          setState(() {
+
+                            if (selected) {
+
+                              selectedTags.add(
+                                tag,
+                              );
+
+                            } else {
+
+                              selectedTags.remove(
+                                tag,
+                              );
+
+                            }
+
+                          });
+
+                        },
+
+                      );
+
+                    }).toList(),
+
+                  );
+
                 },
-                child: const Text(
-                  'Remove Expiry Date',
+
+              ),
+
+              const SizedBox(
+                height: 24,
+              ),
+
+              ElevatedButton(
+
+                style:
+                ElevatedButton.styleFrom(
+
+                  backgroundColor:
+                  Colors.white,
+
+                  foregroundColor:
+                  Colors.black87,
+
+                  padding:
+                  const EdgeInsets.symmetric(
+                    vertical: 16,
+                  ),
+
+                  shape:
+                  RoundedRectangleBorder(
+
+                    borderRadius:
+                    BorderRadius.circular(
+                      16,
+                    ),
+
+                  ),
+
                 ),
+
+                onPressed:
+                pickExpiryDate,
+
+                child: const Text(
+                  'Change Expiry Date',
+                ),
+
               ),
 
-            const SizedBox(height: 16),
-
-            ElevatedButton(
-              onPressed: saveCoupon,
-              child: const Text(
-                'Save Changes',
+              const SizedBox(
+                height: 12,
               ),
-            ),
 
-          ],
+              Container(
+
+                padding:
+                const EdgeInsets.all(
+                  12,
+                ),
+
+                decoration:
+                BoxDecoration(
+
+                  color:
+                  Theme.of(context)
+                      .colorScheme
+                      .primary
+                      .withValues(alpha: 0.12),
+
+                  borderRadius:
+                  BorderRadius.circular(
+                    16,
+                  ),
+
+                ),
+
+                child: Text(
+
+                  selectedExpiryDate == null
+
+                      ? 'No expiry date selected'
+
+                      : 'Expires: '
+                      '${selectedExpiryDate!.day}/'
+                      '${selectedExpiryDate!.month}/'
+                      '${selectedExpiryDate!.year}',
+
+                ),
+
+              ),
+
+              if (selectedExpiryDate != null)
+
+                Padding(
+
+                  padding:
+                  const EdgeInsets.only(
+                    top: 8,
+                  ),
+
+                  child:
+                  TextButton(
+
+                    onPressed: () {
+
+                      setState(() {
+
+                        selectedExpiryDate =
+                        null;
+
+                      });
+
+                    },
+
+                    child: const Text(
+                      'Remove Expiry Date',
+                    ),
+
+                  ),
+
+                ),
+
+              const SizedBox(
+                height: 24,
+              ),
+
+              SizedBox(
+
+                width:
+                double.infinity,
+
+                child:
+                ElevatedButton(
+
+                  onPressed:
+                  saveCoupon,
+
+                  child: const Text(
+                    'Save Changes ❤️',
+                  ),
+
+                ),
+
+              ),
+
+            ],
+
+          ),
+
         ),
+
       ),
+
     );
+
   }
 }
